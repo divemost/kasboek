@@ -3,14 +3,22 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { DeviceAuthKind } from '@shared/types'
 import { MIN_PASSWORD_LENGTH, checkPassword } from '@shared/password'
+import { authErrorKey, cleanCode, type AuthErrorContext } from '@shared/code-rules'
 import { Button, Field, FormError, Input, PasswordInput, cx } from '../../components/ui'
 import { useToast } from '../../components/Toast'
 import { ApiError, call } from '../../lib/api'
 import { errorMessage } from '../../lib/error-message'
+import i18n from '../../i18n'
 import { recoveryKeyConfirmed, totpStepView } from '@shared/setup-rules'
 
 /** Errors from the main process come in English; the ones with a translation here are shown in the chosen language. */
 export const errText = (e: unknown): string => (e instanceof ApiError ? errorMessage(e) : String(e))
+
+/** An error in the person's language, with the text that fits this screen when there is one. */
+export function authErrText(e: unknown, ctx: AuthErrorContext, deviceName: string): string {
+  const key = e instanceof ApiError ? authErrorKey(e.code, ctx) : null
+  return key ? i18n.t(key, { name: deviceName }) : errText(e)
+}
 
 export function DeviceIcon({ kind, size = 16 }: { kind: DeviceAuthKind; size?: number }) {
   return kind === 'touch-id' ? <Fingerprint size={size} /> : kind === 'windows-hello' ? <ScanFace size={size} /> : <KeyRound size={size} />
@@ -72,11 +80,9 @@ export function CodeInput({ value, onChange, autoFocus, id }: { value: string; o
       inputMode="numeric"
       autoComplete="one-time-code"
       autoFocus={autoFocus}
-      maxLength={6}
-      placeholder="123456"
       className="num text-center text-lg tracking-[0.4em]"
       value={value}
-      onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 6))}
+      onChange={(e) => onChange(cleanCode(e.target.value))}
     />
   )
 }
@@ -174,7 +180,7 @@ export function TotpSetup({ onDone, onCancel }: { onDone: () => void; onCancel?:
             toast(t('auth.totpEnabled'))
             onDone()
           })
-          .catch((err) => setError(errText(err)))
+          .catch((err) => setError(authErrText(err, { screen: 'totp-on' }, '')))
           .finally(() => setBusy(false))
       }}
     >

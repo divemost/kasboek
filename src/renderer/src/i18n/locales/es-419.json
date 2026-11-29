@@ -90,8 +90,11 @@
     "eraseTitle": "Borrar Kasboek en esta computadora",
     "eraseBody": "Aparta todos los datos de Kasboek de esta computadora y empieza de cero. Todo, incluidas las copias de seguridad, se conserva cifrado en cuarentena durante 30 días. En ese plazo puedes restaurarlo desde la pantalla de configuración con la contraseña original o la clave de recuperación. Pasados los 30 días se elimina definitivamente. Las exportaciones y copias guardadas en otros sitios no se tocan.",
     "deviceUnavailableHint": "Necesita Windows Hello o Touch ID, que no están disponibles en esta computadora.",
-    "rememberComputer": "Recordar esta computadora durante 30 días",
-    "rememberedNote": "Código de verificación recordado en esta computadora hasta el {{date}}."
+    "rememberComputer": "No pedir el código en esta computadora durante 30 días",
+    "rememberedNote": "Código de verificación recordado en esta computadora hasta el {{date}}.",
+    "codeHintImport": "El código de 6 dígitos de tu app de autenticación, el mismo que usas en la computadora de la que proviene este archivo.",
+    "codeLost": "¿Perdiste el teléfono? Usa la clave de recuperación",
+    "deviceMissing": "{{name}} no está disponible ahora mismo en esta computadora. Usa tu clave de recuperación."
   },
   "transfer": {
     "title": "Pasar a otra computadora",
@@ -232,5 +235,8 @@
   },
   "accounts": {
     "firstHint": "Los movimientos pertenecen a una cuenta. Agrega primero esa cuenta."
+  },
+  "errors": {
+    "auth_no_device": "Windows Hello o Touch ID no está disponible en esta computadora."
   }
 }

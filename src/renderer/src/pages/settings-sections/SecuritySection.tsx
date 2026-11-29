@@ -3,11 +3,12 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge, Button, Card, CardHeader, Field, Modal, PasswordInput, Select } from '../../components/ui'
 import { useToast } from '../../components/Toast'
+import type { AuthErrorContext } from '@shared/code-rules'
 import { call } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { formatDate } from '../../lib/format'
 import { useSettings } from '../../lib/settings'
-import { CodeInput, DeviceIcon, errText, PasswordFields, passwordsOk, RecoveryKeyPanel, TotpSetup, useDeviceName } from '../auth/parts'
+import { authErrText, CodeInput, DeviceIcon, errText, PasswordFields, passwordsOk, RecoveryKeyPanel, TotpSetup, useDeviceName } from '../auth/parts'
 import { Row } from './Row'
 
 type SecurityModal = null | 'password' | 'passwordless' | 'totp-on' | 'totp-off' | 'recovery'
@@ -33,14 +34,17 @@ export function SecuritySection() {
     setCode('')
     setNewKey(null)
   }
-  const run = (p: Promise<unknown>, done: string): void => {
+  const run = (p: Promise<unknown>, done: string, errorContext?: AuthErrorContext): void => {
     setBusy(true)
     p.then(() => {
       toast(done)
       void call('auth.status').then(set)
       if (modal !== 'recovery') close()
     })
-      .catch((e) => toast(errText(e), 'error'))
+      .catch((e) => {
+        toast(errorContext ? authErrText(e, errorContext, deviceName) : errText(e), 'error')
+        if (errorContext?.screen === 'totp-off') setCode('')
+      })
       .finally(() => setBusy(false))
   }
   const currentField = !device && (
@@ -128,7 +132,7 @@ export function SecuritySection() {
       </Modal>
 
       <Modal open={modal === 'totp-off'} title={t('settings.twoFactorOff')} onClose={close}>
-        <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); run(call('auth.totpDisable', { code }), t('settings.twoFactorDisabled')) }}>
+        <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); run(call('auth.totpDisable', { code }), t('settings.twoFactorDisabled'), { screen: 'totp-off' }) }}>
           <p className="text-[13px] text-muted">{t('settings.twoFactorOffBody')}</p>
           <Field label={t('auth.code')}>{(id) => <CodeInput id={id} value={code} onChange={setCode} autoFocus />}</Field>
           <div className="flex justify-end gap-2">
