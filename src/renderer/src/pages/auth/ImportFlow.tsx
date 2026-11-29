@@ -8,7 +8,7 @@ import { WebDavModal } from '../../components/WebDav'
 import { ApiError, call } from '../../lib/api'
 import { formatDateTime } from '../../lib/format'
 import { usePrefsFmt } from '../../lib/settings'
-import { CodeInput, errText, PasswordFields, passwordsOk } from './parts'
+import { authErrText, CodeInput, errText, PasswordFields, passwordsOk } from './parts'
 
 /** Pick a .kasboek file and open it with the login details it was made with. */
 export function ImportFlow({
@@ -157,7 +157,7 @@ export function ImportFlow({
             }
             else onDone(status)
           })
-          .catch((err) => setError(errText(err)))
+          .catch((err) => setError(authErrText(err, { screen: useRecovery ? 'import-recovery' : 'import-password' }, '')))
           .finally(() => setBusy(false))
       }}
     >
@@ -174,7 +174,7 @@ export function ImportFlow({
       ) : (
         <>
           <Field label={t('auth.password')}>{(id) => <PasswordInput id={id} autoFocus value={password} onChange={(e) => setPassword(e.target.value)} />}</Field>
-          {needsCode && <Field label={t('auth.code')}>{(id) => <CodeInput id={id} value={code} onChange={setCode} />}</Field>}
+          {needsCode && <Field label={t('auth.code')} hint={t('auth.codeHintImport')}>{(id) => <CodeInput id={id} value={code} onChange={setCode} />}</Field>}
         </>
       )}
       {picked.hasPassword && (

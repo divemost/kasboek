@@ -133,7 +133,7 @@
     "passwordlessOn": "O acesso sem senha está ativo.",
     "oldExportsNote": "As exportações e cópias feitas antes continuam abrindo com a senha daquela época.",
     "twoFactorHint": "Um código de 6 dígitos do celular, em cada desbloqueio e importação.",
-    "twoFactorOffBody": "Digite um código atual para confirmar.",
+    "twoFactorOffBody": "Digite o código que o seu aplicativo de autenticação mostra agora.",
     "on": "Ativada",
     "recoveryHint": "Para uma senha esquecida ou um celular perdido. Criar uma nova faz a antiga deixar de funcionar neste computador.",
     "newRecoveryBody": "A chave de recuperação atual deixa de funcionar aqui. As exportações feitas antes continuam abrindo com a antiga.",
@@ -181,7 +181,7 @@
     "copied": "Copiada. Cole-a em um local seguro e depois limpe a área de transferência.",
     "copyFailed": "Não foi possível copiar. Anote-a à mão.",
     "totpBody": "Recomendada. Além da senha, vai digitar um código de 6 dígitos de um aplicativo no celular.",
-    "totpStep1": "Abra um aplicativo de autenticação (Microsoft Authenticator, Google Authenticator, 1Password, …).",
+    "totpStep1": "Abra um aplicativo de autenticação no seu celular.",
     "totpStep2": "Escaneie este código ou escreva a chave.",
     "totpStep3": "Digite o código de 6 dígitos que o aplicativo mostra",
     "totpManual": "Não consegue escanear? Digite esta chave:",
@@ -198,10 +198,20 @@
     "strength": "Força da senha",
     "weakTitle": "Escolha uma senha mais forte",
     "weakBody": "O Kasboek agora pede senhas mais fortes para proteger os seus dados, sobretudo em cópias e exportações. Escolha uma nova para continuar.",
-    "rememberComputer": "Lembrar este computador durante 30 dias",
+    "rememberComputer": "Não pedir o código neste computador durante 30 dias",
     "rememberedNote": "Código de dois fatores lembrado neste computador até {{date}}.",
     "deviceChecking": "Procurando Windows Hello ou Touch ID…",
-    "recoveryHidden": "A chave está agora oculta: procure-a onde a salvou."
+    "recoveryHidden": "A chave está agora oculta: procure-a onde a salvou.",
+    "code": "Código do seu aplicativo de autenticação",
+    "codeHint": "O código de 6 dígitos que o seu aplicativo de autenticação mostra. Muda a cada 30 segundos.",
+    "codeHintImport": "O código de 6 dígitos do seu aplicativo de autenticação, o mesmo que você usa no computador de onde vem este arquivo.",
+    "codeLost": "Perdeu o celular? Use a chave de recuperação",
+    "codeRequired": "Digite o código de 6 dígitos do seu aplicativo de autenticação.",
+    "wrongPasswordOrCode": "A senha ou o código não estão corretos. O código muda a cada 30 segundos: use o que é mostrado agora.",
+    "wrongCode": "Esse código não está correto. Use o que o seu aplicativo de autenticação mostra agora.",
+    "wrongCodeSetup": "Esse código não está correto. Verifique se a hora do seu celular está definida automaticamente e tente novamente.",
+    "wrongPassword": "A senha não está correta.",
+    "wrongRecoveryKeyFile": "Esta chave de recuperação não corresponde a este arquivo."
   },
   "transfer": {
     "hint": "Copiar a pasta de dados do Kasboek não funciona: está vinculada a este computador. Use uma exportação.",
@@ -448,5 +458,9 @@
   },
   "accounts": {
     "emptyBody": "Comece pela conta com a qual você mais paga, como a conta corrente. Poupanças, cartões e investimentos podem vir depois."
+  },
+  "errors": {
+    "transfer_wrong_credentials": "A senha ou o código não corresponde a este arquivo.",
+    "transfer_needs_recovery": "Este arquivo foi criado sem senha. Use a sua chave de recuperação."
   }
 }
