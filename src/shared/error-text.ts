@@ -2,6 +2,7 @@
  * What an error from the main process needs to be shown in the person's language: which text
  * (`errors.<code>`, or a text per kind for provider failures) and the values its placeholders need.
  */
+import { MEMORY_LIMIT, MEMORY_MAX_LENGTH } from './memory'
 
 /** Why a call to the assistant's provider failed. */
 export type ProviderFailureKind = 'network' | 'auth' | 'rate_limit' | 'server' | 'model_not_found' | 'bad_request' | 'unknown'
@@ -34,9 +35,21 @@ export function errorKey(code: string, details?: ErrorDetails): string {
 
 /**
  * The values for every placeholder an error text can have, so none is ever shown raw. `neutral` stands
- * for the assistant when no provider is set; `detail` is the provider's message in brackets, or nothing.
+ * for the assistant when no provider is set; `detail` is the provider's message in brackets, or nothing;
+ * `limit` and `max` are the memory's size limits, which the person's screen knows as constants.
  */
-export function errorVars(provider: ErrorProvider | null, neutral: string, details?: ErrorDetails): { ai: string; aiCompany: string; status: string; detail: string } {
+export function errorVars(
+  provider: ErrorProvider | null,
+  neutral: string,
+  details?: ErrorDetails
+): { ai: string; aiCompany: string; status: string; detail: string; limit: string; max: string } {
   const ai = provider?.name || neutral
-  return { ai, aiCompany: provider?.company || ai, status: details ? String(details.status) : '', detail: details?.message ? ` (${details.message})` : '' }
+  return {
+    ai,
+    aiCompany: provider?.company || ai,
+    status: details ? String(details.status) : '',
+    detail: details?.message ? ` (${details.message})` : '',
+    limit: String(MEMORY_LIMIT),
+    max: String(MEMORY_MAX_LENGTH)
+  }
 }

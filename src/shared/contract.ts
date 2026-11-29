@@ -758,7 +758,7 @@ export interface KasboekBridge {
 
 export type AppEvent =
   | { type: 'backup.completed'; file: string }
-  | { type: 'backup.failed'; message: string }
+  | { type: 'backup.failed'; code: string }
   | { type: 'auth.locked'; reason: 'user' | 'idle' | 'system' }
   | { type: 'auth.refresh' }
   | { type: 'assistant.update'; status: AssistantStatus }

@@ -10,7 +10,7 @@ import { Button, Card, CardHeader, PageHeader, Select, cx } from '../components/
 import { useToast } from '../components/Toast'
 import { SNIFF_BYTES, fileKindOf, isCancelledRead } from '@shared/pdf-import'
 import { ApiError, call, useOp } from '../lib/api'
-import { errorMessage } from '../lib/error-message'
+import { errorMessage, withCodeLine } from '../lib/error-message'
 import { openSettingsTab } from '../lib/settings-tab'
 import { formatDateTime } from '../lib/format'
 import { useAssistantEnabled, useSettings } from '../lib/settings'
@@ -84,7 +84,7 @@ export function ImportPage({ go }: { go: (p: Page, filter?: Record<string, unkno
         if (e.type === 'import.checkDone' && e.sessionId === sessionRef.current) {
           setAssisting(null)
           if (e.error) {
-            if (e.error.code !== 'assistant.cancelled') toast(errorMessage(e.error), 'error')
+            if (e.error.code !== 'assistant.cancelled') toast(withCodeLine(errorMessage(e.error)), 'error')
           } else {
             void call('import.preview', { sessionId: e.sessionId }).then(setPreview)
             toast(t(kindRef.current === 'pdf' ? 'import.pdf.ai.done' : 'import.checked'))

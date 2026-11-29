@@ -15,7 +15,7 @@ const errorKeys = Object.keys((resources['en']!.translation as { errors: Record<
 
 describe('which values an error text needs', () => {
   it('uses the provider in use, and the assistant when none is set', () => {
-    expect(errorVars({ name: 'Mistral', company: 'Mistral AI' }, 'the assistant')).toEqual({ ai: 'Mistral', aiCompany: 'Mistral AI', status: '', detail: '' })
+    expect(errorVars({ name: 'Mistral', company: 'Mistral AI' }, 'the assistant')).toEqual({ ai: 'Mistral', aiCompany: 'Mistral AI', status: '', detail: '', limit: '50', max: '300' })
     expect(errorVars({ name: 'Ollama', company: null }, 'the assistant')).toMatchObject({ ai: 'Ollama', aiCompany: 'Ollama' })
     expect(errorVars(null, 'the assistant')).toMatchObject({ ai: 'the assistant', aiCompany: 'the assistant' })
   })
@@ -36,7 +36,7 @@ describe('which values an error text needs', () => {
     const i18n = i18next.createInstance()
     await i18n.init({ resources, lng: code, fallbackLng: { ...FALLBACKS, default: ['en'] }, interpolation: { escapeValue: false } })
     for (const withProvider of [true, false]) {
-      const vars = errorVars(withProvider ? { name: 'Mistral', company: 'Mistral AI' } : null, i18n.t('ai.neutralName'), { kind: 'server', status: 500, message: 'boom' })
+      const vars = { ...errorVars(withProvider ? { name: 'Mistral', company: 'Mistral AI' } : null, i18n.t('ai.neutralName'), { kind: 'server', status: 500, message: 'boom' }), code: 'GEN-001' }
       for (const key of errorKeys) expect(i18n.t(`errors.${key}`, vars), `${code} errors.${key}`).not.toContain('{{')
     }
   })

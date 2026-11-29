@@ -41,7 +41,7 @@ function ToastItem({ toast, onClose }: { toast: Toast; onClose: () => void }) {
       ) : (
         <AlertCircle size={16} className="mt-0.5 shrink-0 text-negative" />
       )}
-      <span className="selectable">{toast.message}</span>
+      <span className="selectable whitespace-pre-line">{toast.message}</span>
       {toast.action && (
         <button
           type="button"
