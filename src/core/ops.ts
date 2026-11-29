@@ -18,6 +18,7 @@ import { listAlerts } from './alerts'
 import { giveFeedback, insightsView, restoreDismissed } from './insights'
 import { createGoal, deleteGoal, listGoals, updateGoal } from './goals'
 import { forget, forgetAll, memoryState, remember, setMemoryEnabled, updateMemory } from './memory'
+import { logEvent } from './log'
 
 export function fxStatus(db: Db): FxStatus {
   const s = getSettings(db)
@@ -421,7 +422,7 @@ export async function runOp<K extends OpName>(
     return { ok: true, data }
   } catch (err) {
     if (err instanceof AppError) return { ok: false, error: { code: err.code, message: err.message, ...(err.details && { details: err.details }) } }
-    console.error(`[op ${String(name)}]`, err)
+    logEvent({ lvl: 'error', area: 'ipc', code: 'op.failed', op: String(name), err })
     return { ok: false, error: { code: 'op.failed', message: 'Something went wrong. Details are in the log.' } }
   }
 }

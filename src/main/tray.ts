@@ -10,6 +10,7 @@ import { mcpBridgeState } from './mcp/bridge'
 import { getPrefs } from './prefs'
 import { trayWanted } from '@shared/window-policy'
 import { broadcast, db, isUnlocked } from './session'
+import { logEvent } from './applog'
 
 type Text = 'open' | 'on' | 'off' | 'locked' | 'used' | 'stop' | 'start' | 'quit'
 const TEXT: Record<string, Record<Text, string>> = {
@@ -100,7 +101,7 @@ function createTray(): void {
   } catch (err) {
     // Some Linux desktops have no tray: the app works without it.
     unavailable = true
-    console.warn('[tray] not available:', err instanceof Error ? err.message : err)
+    logEvent({ lvl: 'warn', area: 'tray', op: 'tray.create', err })
     return
   }
   // Windows and Linux: a click opens the window; the menu is on right-click (and on macOS on click).

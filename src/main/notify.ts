@@ -9,6 +9,7 @@ import { listAlerts } from '@core/alerts'
 import { getSettings } from '@core/settings'
 import { getPrefs } from './prefs'
 import { db, isUnlocked } from './session'
+import { logEvent } from './applog'
 
 type Text = { near: string; over: string; balance: string }
 const TEXT: Record<string, Text> = {
@@ -38,7 +39,7 @@ export function notifyAlerts(): void {
   try {
     alerts = listAlerts(db())
   } catch (err) {
-    console.warn('[alerts]', err instanceof Error ? err.message : err)
+    logEvent({ lvl: 'warn', area: 'alerts', op: 'alerts.show', err })
     return
   }
   for (const a of alerts) {

@@ -214,6 +214,11 @@ func defaultDataDir() string {
 	}
 }
 
+// runApply is --apply-update: the update, with a failure (or panic) written to helper.log next to the plan.
+func runApply(planPath string) error {
+	return applyAndLog(planPath, applyUpdate)
+}
+
 func main() {
 	dataDir := flag.String("data-dir", "", "Kasboek's data folder (default: the standard location for this OS)")
 	showVersion := flag.Bool("version", false, "print the version and exit")
@@ -231,7 +236,7 @@ func main() {
 		return
 	}
 	if *apply != "" {
-		if err := applyUpdate(*apply); err != nil {
+		if err := runApply(*apply); err != nil {
 			fmt.Fprintln(os.Stderr, "kasboek-mcp:", err)
 			os.Exit(1)
 		}

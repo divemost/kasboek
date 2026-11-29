@@ -1,5 +1,6 @@
 import { contract } from '@shared/contract'
 import type { Db } from './database'
+import { logEvent } from './log'
 
 /**
  * Operations whose input is never written to the audit log (only who did what, and when): passwords, recovery keys, codes, provider API keys,
@@ -25,6 +26,6 @@ export function scrubAuditLog(db: Db): void {
     const marks = actions.map(() => '?').join(', ')
     db.prepare(`UPDATE audit_log SET details = '{}' WHERE action IN (${marks}) AND details <> '{}'`).run(...actions)
   } catch (err) {
-    console.warn('[db] could not clean the audit log:', (err as { code?: string } | undefined)?.code ?? 'unknown')
+    logEvent({ lvl: 'warn', area: 'db', op: 'audit.clean', err })
   }
 }

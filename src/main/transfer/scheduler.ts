@@ -10,6 +10,7 @@ import { errorCodeOf } from '@core/errors'
 import type { OpName } from '@shared/contract'
 import { broadcast, isUnlocked, onLock } from '../session'
 import { runAutoBackupIfDue, runAutoBackupSync } from './service'
+import { logEvent } from '../applog'
 
 const IMPORTANT = new Set<OpName>(['import.commit', 'import.undo', 'transfer.import', 'transactions.delete', 'budgets.copyPrevious'])
 const SOON_MS = 5_000
@@ -60,7 +61,7 @@ export function startBackupScheduler(): void {
     try {
       if (runAutoBackupSync()) dirty = false
     } catch (err) {
-      console.error('[backup] before lock failed', err)
+      logEvent({ lvl: 'error', area: 'backup', op: 'backup.before_lock', err })
     }
   })
 }

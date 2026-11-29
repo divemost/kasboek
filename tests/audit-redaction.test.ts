@@ -2,12 +2,14 @@ import { randomBytes } from 'node:crypto'
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import type { z } from 'zod'
 import { auditDetails, isRedacted, scrubAuditLog } from '@core/audit'
 import { openDatabase, snapshotEncrypted } from '@core/database'
 import { coreOps, runOp } from '@core/ops'
 import { contract } from '@shared/contract'
+import { setLogSink } from '@core/log'
+import { startAppLog } from '../src/main/applog'
 
 const KEY = 'sk-test-0123456789abcdefghijklmnop'
 
@@ -85,16 +87,18 @@ describe('audit log redaction', () => {
     db.prepare('INSERT INTO audit_log (actor, action, details) VALUES (?, ?, ?)').run('user', 'assistant.setKey', JSON.stringify({ apiKey: KEY }))
     // Stands in for a busy or read-only database: every update is refused.
     db.exec("CREATE TEMP TRIGGER refuse BEFORE UPDATE ON audit_log BEGIN SELECT RAISE(ABORT, 'database is locked'); END")
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const logDir = join(mkdtempSync(join(tmpdir(), 'kb-audit-log-')), 'logs')
+    startAppLog({ dir: logDir, version: '0', commit: '', os: '', arch: '', lang: 'en' })
     expect(() => scrubAuditLog(db)).not.toThrow()
-    expect(warn).toHaveBeenCalledTimes(1)
-    expect(warn.mock.calls[0]!.join(' ')).not.toContain(file)
+    setLogSink(null)
+    const logged = readFileSync(join(logDir, 'app.log'), 'utf8').trim().split('\n')
+    expect(logged).toHaveLength(2)
+    expect(logged[1]).toContain('"area":"db"')
+    expect(logged.join('\n')).not.toContain(file)
     db.exec('DROP TRIGGER refuse')
     scrubAuditLog(db)
     scrubAuditLog(db)
     expect(db.prepare('SELECT details FROM audit_log').all()).toEqual([{ details: '{}' }])
-    expect(warn).toHaveBeenCalledTimes(1)
-    warn.mockRestore()
     db.close()
   })
 })

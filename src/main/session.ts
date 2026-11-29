@@ -38,6 +38,7 @@ import { accountExists, AccountReadError, describeReadFailure, keyProtection, lo
 import { deviceAuthKind, peekDeviceAuthKind, releaseDeviceCheck, verifyDeviceUser } from './security/device-auth'
 import { keyIsOsProtected } from './security/device-mode'
 import { listErased, purgeErased, quarantineData, restoreErased } from './quarantine'
+import { logEvent } from './applog'
 
 interface Open {
   master: Buffer
@@ -129,7 +130,7 @@ async function readAccount(): Promise<void> {
     }
   }
   // Erased copies are kept for 30 days, then removed.
-  await purgeErased(paths).catch((err: unknown) => console.warn('[auth] could not clean up erased data:', err))
+  await purgeErased(paths).catch((err: unknown) => logEvent({ lvl: 'warn', area: 'auth', op: 'auth.purge_erased', err }))
   // Checking for Windows Hello takes a moment (PowerShell): never let the first screen wait for it. Only a
   // passwordless account needs it for the Lock screen; for the others it waits for startDeferredChecks().
   peekDeviceAuthKind(() => broadcast({ type: 'auth.refresh' }), { deviceMode: account?.mode === 'device' })
@@ -211,7 +212,7 @@ async function persistCounter(next: AccountData): Promise<void> {
   try {
     await saveAccount(next)
   } catch (err) {
-    console.warn('[auth] could not save the login attempts:', fsErrorText(err))
+    logEvent({ lvl: 'warn', area: 'auth', op: 'auth.save_attempts', err })
   }
 }
 
