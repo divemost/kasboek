@@ -11,6 +11,7 @@ import { Welcome } from './pages/Welcome'
 import { ToastProvider, useToast } from './components/Toast'
 import { cx } from './components/ui'
 import { call } from './lib/api'
+import { errorMessage, withCodeLine } from './lib/error-message'
 import { AuthProvider, useAuth } from './lib/auth'
 import { PrefsProvider, SettingsProvider, useAssistantEnabled, usePrefs } from './lib/settings'
 import { Lock } from './pages/auth/Lock'
@@ -127,7 +128,7 @@ function Shell() {
     () =>
       window.kasboek.onEvent((e) => {
         if (e.type === 'backup.completed') toast(t('settings.backupSaved', { file: e.file }))
-        if (e.type === 'backup.failed') toast(e.message, 'error')
+        if (e.type === 'backup.failed') toast(withCodeLine(errorMessage(e)), 'error')
       }),
     [toast, t]
   )

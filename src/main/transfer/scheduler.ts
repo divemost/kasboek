@@ -6,6 +6,7 @@
  *   - and right before Kasboek locks or quits, if anything changed since the last backup.
  * Old backups are thinned out by tier (see core/backup-tiers).
  */
+import { errorCodeOf } from '@core/errors'
 import type { OpName } from '@shared/contract'
 import { broadcast, isUnlocked, onLock } from '../session'
 import { runAutoBackupIfDue, runAutoBackupSync } from './service'
@@ -25,7 +26,7 @@ function report(p: Promise<string | null>): void {
       lastRun = Date.now()
       broadcast({ type: 'backup.completed', file })
     }
-  }).catch((err: unknown) => broadcast({ type: 'backup.failed', message: err instanceof Error ? err.message : String(err) }))
+  }).catch((err: unknown) => broadcast({ type: 'backup.failed', code: errorCodeOf(err) }))
 }
 
 function schedule(delay: number): void {

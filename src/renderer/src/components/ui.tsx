@@ -85,7 +85,7 @@ export function PageHeader({ title, subtitle, action }: { title: ReactNode; subt
 /** An error shown under the field that caused it; read out by screen readers when it appears. */
 export function FormError({ children, id }: { children: ReactNode; id?: string }) {
   return (
-    <p id={id} role="alert" className="selectable text-[13px] text-negative">
+    <p id={id} role="alert" className="selectable whitespace-pre-line text-[13px] text-negative">
       {children}
     </p>
   )

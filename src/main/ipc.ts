@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { release } from 'node:os'
 import { app, BrowserWindow, dialog, ipcMain, shell, type WebFrameMain } from 'electron'
-import { AppError } from '@core/errors'
+import { AppError, errorCodeOf } from '@core/errors'
 import { coreOps, fxStatus, runOp, type OpContext, type OpTable } from '@core/ops'
 import { getSetting, getSettings, updateSettings } from '@core/settings'
 import { TRANSFER_EXTENSION } from '@core/transfer-format'
@@ -126,7 +126,7 @@ const kasboekFilter = [{ name: 'Kasboek export', extensions: [TRANSFER_EXTENSION
 
 function notifyBackup(p: Promise<string | null>): void {
   p.then((file) => file && session.broadcast({ type: 'backup.completed', file })).catch((err: unknown) =>
-    session.broadcast({ type: 'backup.failed', message: err instanceof Error ? err.message : String(err) })
+    session.broadcast({ type: 'backup.failed', code: errorCodeOf(err) })
   )
 }
 

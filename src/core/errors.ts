@@ -1,5 +1,8 @@
 import type { ErrorDetails } from '@shared/error-text'
 
+/** The code to show for a failure: its own when it is an AppError, else the one for an unexpected failure. */
+export const errorCodeOf = (err: unknown): string => (err instanceof AppError ? err.code : 'op.failed')
+
 export class AppError extends Error {
   constructor(
     public readonly code: string,

@@ -3,21 +3,22 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { DeviceAuthKind } from '@shared/types'
 import { MIN_PASSWORD_LENGTH, checkPassword } from '@shared/password'
+import { publicCode } from '@shared/error-codes'
 import { authErrorKey, cleanCode, type AuthErrorContext } from '@shared/code-rules'
 import { Button, Field, FormError, Input, PasswordInput, cx } from '../../components/ui'
 import { useToast } from '../../components/Toast'
 import { ApiError, call } from '../../lib/api'
-import { errorMessage } from '../../lib/error-message'
+import { errorMessage, withCodeLine } from '../../lib/error-message'
 import i18n from '../../i18n'
 import { recoveryKeyConfirmed, totpStepView } from '@shared/setup-rules'
 
-/** Errors from the main process come in English; the ones with a translation here are shown in the chosen language. */
-export const errText = (e: unknown): string => (e instanceof ApiError ? errorMessage(e) : String(e))
+/** An error in the chosen language, with its code on a second line. Anything that is not an error from the main process counts as an unexpected failure. */
+export const errText = (e: unknown): string => withCodeLine(errorMessage(e instanceof ApiError ? e : { code: 'op.failed' }))
 
 /** An error in the person's language, with the text that fits this screen when there is one. */
 export function authErrText(e: unknown, ctx: AuthErrorContext, deviceName: string): string {
   const key = e instanceof ApiError ? authErrorKey(e.code, ctx) : null
-  return key ? i18n.t(key, { name: deviceName }) : errText(e)
+  return key && e instanceof ApiError ? withCodeLine({ text: i18n.t(key, { name: deviceName }), code: publicCode(e.code) }) : errText(e)
 }
 
 export function DeviceIcon({ kind, size = 16 }: { kind: DeviceAuthKind; size?: number }) {
@@ -156,7 +157,7 @@ export function TotpSetup({ onDone, onCancel }: { onDone: () => void; onCancel?:
   if (view.error) {
     return (
       <div className="flex flex-col gap-4">
-        <p role="alert" className="rounded-lg bg-warning-soft px-3 py-2 text-[13px] text-warning">
+        <p role="alert" className="whitespace-pre-line rounded-lg bg-warning-soft px-3 py-2 text-[13px] text-warning">
           {failure}
         </p>
         {onCancel && (
