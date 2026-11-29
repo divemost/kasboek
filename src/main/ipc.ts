@@ -2,10 +2,11 @@ import { randomUUID } from 'node:crypto'
 import { release } from 'node:os'
 import { app, BrowserWindow, dialog, ipcMain, shell, type WebFrameMain } from 'electron'
 import { AppError, errorCodeOf } from '@core/errors'
+import { publicCode, UNREGISTERED_CODE } from '@shared/error-codes'
 import { coreOps, fxStatus, runOp, type OpContext, type OpTable } from '@core/ops'
 import { getSetting, getSettings, updateSettings } from '@core/settings'
 import { TRANSFER_EXTENSION } from '@core/transfer-format'
-import type { OpName } from '@shared/contract'
+import { contract, type OpName } from '@shared/contract'
 import { buildDiagnostics } from './diagnostics'
 import { graphicsStatus, markPainted, startupLog } from './graphics'
 import { lazy } from './lazy'
@@ -34,6 +35,7 @@ import { mcpClientsSeen, respondMcp } from './mcp/bridge'
 import { createReadSlot } from './pdf/handle'
 import { helperPath } from './mcp/channel'
 import * as mcpSetup from './mcp/setup'
+import { logEvent } from './applog'
 
 /**
  * Modules that are not needed before the first screen load on first use (see lazy.ts): the assistant
@@ -69,7 +71,7 @@ export function ensureSyncScheduler(): Promise<void> {
     (m) => m.startSyncScheduler(),
     (err: unknown) => {
       syncScheduler = null
-      console.error('[sync] could not start:', err)
+      logEvent({ lvl: 'error', area: 'sync', op: 'sync.start', err })
     }
   )
   return syncScheduler
@@ -359,7 +361,7 @@ const desktopOps: OpTable = {
       const sync = await syncService.get()
       const reset = await importTransfer(input, { joining: sync.isPendingJoin(input.token) })
       // Joining a sync folder: from now on this computer syncs with it too.
-      await sync.afterImport(input.token).catch((err: unknown) => console.warn('[sync] join failed:', err))
+      await sync.afterImport(input.token).catch((err: unknown) => logEvent({ lvl: 'warn', area: 'sync', op: 'sync.join', err }))
       return { status: await session.status(), reset }
     }
   },
@@ -651,6 +653,15 @@ export function opContext(actor: OpContext['actor']): OpContext {
 
 /** Runs an operation, refusing everything but the login operations while locked. */
 export async function dispatch(name: OpName, input: unknown, actor: OpContext['actor']) {
+  const result = await dispatchOp(name, input, actor)
+  // An unexpected failure (op.failed) was logged with its stack where it happened, in runOp.
+  if (!result.ok && result.error.code !== 'op.failed') {
+    logEvent({ lvl: publicCode(result.error.code) === UNREGISTERED_CODE ? 'error' : 'warn', area: 'ipc', code: result.error.code, op: Object.hasOwn(contract, name) ? name : 'unknown' })
+  }
+  return result
+}
+
+async function dispatchOp(name: OpName, input: unknown, actor: OpContext['actor']) {
   // The account is read while the window starts: only the operations about the app and preferences go ahead of it.
   if (opWaitsForSession(name)) await session.whenSessionReady()
   const refusal = lockedRefusal(name, session.isUnlocked())
@@ -674,11 +685,11 @@ function afterUnlock(): void {
   void syncService
     .get()
     .then((sync) => sync.runSync())
-    .catch((err: unknown) => console.warn('[sync] could not start a sync:', err instanceof Error ? err.message : err))
+    .catch((err: unknown) => logEvent({ lvl: 'warn', area: 'sync', op: 'sync.run', err }))
   if (!session.isUnlocked() || !shouldAutoUpdate(session.db())) return
   updateEcbRates(session.db())
     .then(({ added }) => added > 0 && notifyChanged('system'))
-    .catch((err: unknown) => console.warn('[fx] automatic update failed:', err instanceof Error ? err.message : err))
+    .catch((err: unknown) => logEvent({ lvl: 'warn', area: 'fx', op: 'fx.update', err }))
 }
 
 let changeTimer: NodeJS.Timeout | null = null

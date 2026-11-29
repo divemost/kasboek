@@ -33,6 +33,7 @@ import { startupLog } from '../graphics'
 import { paths } from '../paths'
 import { broadcast, db as liveDb, isUnlocked, onLock } from '../session'
 import { describeTransfer, writeTransfer } from '../transfer/service'
+import { logEvent } from '../applog'
 
 const SNAPSHOT_EVERY_MS = 24 * 3600_000
 const ACTIVE_DAYS = 90
@@ -632,7 +633,7 @@ export function startSyncScheduler(): void {
       const me = ctx && sync.getMeta(ctx.db, 'deviceId')
       if (ctx && me && me === ctx.local.deviceId) pushChanges(ctx.db, ctx.key, ctx.groupId, me)
     } catch (err) {
-      console.error('[sync] before lock failed', err)
+      logEvent({ lvl: 'error', area: 'sync', op: 'sync.before_lock', err })
     }
   })
 }
