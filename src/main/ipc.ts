@@ -1,19 +1,27 @@
 import { randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { release } from 'node:os'
 import { app, BrowserWindow, dialog, ipcMain, shell, type WebFrameMain } from 'electron'
-import { AppError } from '@core/errors'
+import { AppError, errorCodeOf } from '@core/errors'
+import { publicCode, UNREGISTERED_CODE } from '@shared/error-codes'
 import { coreOps, fxStatus, runOp, type OpContext, type OpTable } from '@core/ops'
 import { getSetting, getSettings, updateSettings } from '@core/settings'
 import { TRANSFER_EXTENSION } from '@core/transfer-format'
-import type { OpName } from '@shared/contract'
+import { contract, type OpName } from '@shared/contract'
 import { buildDiagnostics } from './diagnostics'
+import { buildIssueUrl, buildLogText, buildReport, ISSUES_NEW_URL, type ReportInput, type ReportSettings } from './report'
 import { graphicsStatus, markPainted, startupLog } from './graphics'
 import { lazy } from './lazy'
 import { splashStep } from './splash'
 import { milestoneLine, opWaitsForSession, stepForMilestone } from './startup-plan'
 import { paths } from './paths'
+import { nativeTexts } from './native-texts'
 import { getPrefs, updatePrefs } from './prefs'
-import { syncTray } from './tray'
+import { setTrayWarnings, syncTray } from './tray'
+import { refreshNotices } from './notices'
+import { markWarningsSeen, unseenWarnings } from '@core/notices'
 import { defaultCategoryNames } from './i18n-categories'
 import { localizeDefaultCategories } from '@core/finance'
 import { forgetFacts, insightsView } from '@core/insights'
@@ -34,6 +42,7 @@ import { mcpClientsSeen, respondMcp } from './mcp/bridge'
 import { createReadSlot } from './pdf/handle'
 import { helperPath } from './mcp/channel'
 import * as mcpSetup from './mcp/setup'
+import { logEvent } from './applog'
 
 /**
  * Modules that are not needed before the first screen load on first use (see lazy.ts): the assistant
@@ -69,7 +78,7 @@ export function ensureSyncScheduler(): Promise<void> {
     (m) => m.startSyncScheduler(),
     (err: unknown) => {
       syncScheduler = null
-      console.error('[sync] could not start:', err)
+      logEvent({ lvl: 'error', area: 'sync', op: 'sync.start', err })
     }
   )
   return syncScheduler
@@ -109,6 +118,9 @@ function appReady(): void {
   readyListener = null
 }
 
+/** The texts outside the page (dialog titles), in the person's language. */
+const nativeText = () => nativeTexts(getPrefs().language)
+
 function focusedWindow(): BrowserWindow | undefined {
   return BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
 }
@@ -119,15 +131,62 @@ async function openDialog(opts: Electron.OpenDialogOptions): Promise<string | nu
   return res.canceled ? null : (res.filePaths[0] ?? null)
 }
 
+async function saveDialog(opts: Electron.SaveDialogOptions): Promise<string | null> {
+  const win = focusedWindow()
+  const res = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts)
+  return res.canceled || !res.filePath ? null : res.filePath
+}
+
+/** Which sync place this computer uses, from the small file next to the data (it works while locked); never the folder or address. */
+function syncKind(): ReportSettings['sync'] {
+  try {
+    const local = JSON.parse(readFileSync(paths.syncFile, 'utf8')) as { folder?: unknown; webdav?: unknown }
+    return local.webdav ? 'webdav' : local.folder ? 'folder' : 'off'
+  } catch {
+    return 'off'
+  }
+}
+
+/** The settings of a problem report as kinds only. What lives in the encrypted database is only known while unlocked. */
+async function reportSettings(): Promise<ReportSettings> {
+  const status = await session.status()
+  const base = {
+    sync: syncKind(),
+    twoFactor: status.state === 'setup' ? ('unknown' as const) : status.twoFactor ? ('on' as const) : ('off' as const),
+    deviceUnlock: status.mode === null ? ('unknown' as const) : status.mode === 'device' ? ('on' as const) : ('off' as const)
+  }
+  if (!session.isUnlocked()) return { ...base, assistant: 'unknown', provider: 'unknown' }
+  const { assistantEnabled, aiProvider } = getSettings(session.db())
+  const provider = isCustomId(aiProvider) ? 'custom' : aiProvider === 'anthropic' ? 'anthropic' : 'openai'
+  return { ...base, assistant: assistantEnabled ? 'on' : 'off', provider: assistantEnabled ? provider : 'none' }
+}
+
+async function reportParts(): Promise<Omit<ReportInput, 'code' | 'userText'>> {
+  return {
+    dataDir: paths.dataDir,
+    appVersion: app.getVersion(),
+    commit: __BUILD_COMMIT__,
+    platform: process.platform,
+    arch: process.arch,
+    osRelease: release(),
+    language: getPrefs().language,
+    settings: await reportSettings(),
+    readFailure: session.readFailure()
+  }
+}
+
+const reportDay = (): string => new Date().toISOString().slice(0, 10)
+
 /** The PDF read in progress, so the page can stop it. */
 const pdfRead = createReadSlot()
 
-const kasboekFilter = [{ name: 'Kasboek export', extensions: [TRANSFER_EXTENSION] }]
+const kasboekFilter = (): Electron.FileFilter[] => [{ name: nativeText().dialog.exportFiles, extensions: [TRANSFER_EXTENSION] }]
 
 function notifyBackup(p: Promise<string | null>): void {
-  p.then((file) => file && session.broadcast({ type: 'backup.completed', file })).catch((err: unknown) =>
-    session.broadcast({ type: 'backup.failed', message: err instanceof Error ? err.message : String(err) })
-  )
+  p.then((file) => file && session.broadcast({ type: 'backup.completed', file })).catch((err: unknown) => {
+    logEvent({ lvl: 'warn', area: 'backup', code: errorCodeOf(err), op: 'backup.run', err })
+    session.broadcast({ type: 'backup.failed', code: errorCodeOf(err) })
+  })
 }
 
 /** Operations that need the desktop (dialogs, keychain, files). None are offered to an assistant. */
@@ -148,6 +207,7 @@ const desktopOps: OpTable = {
   'update.status': { mutates: false, assistant: false, handler: async () => (await updates.get()).updateStatus() },
   'update.check': { mutates: false, assistant: false, handler: async () => (await updates.get()).checkForUpdate() },
   'update.download': { mutates: false, assistant: false, handler: async () => (await updates.get()).downloadUpdate() },
+  'update.cancel': { mutates: false, assistant: false, handler: async () => (await updates.get()).cancelDownload() },
   'update.install': { mutates: false, assistant: false, handler: async () => (await updates.get()).installUpdate() },
   'update.openPage': {
     mutates: false,
@@ -157,6 +217,7 @@ const desktopOps: OpTable = {
       return { ok: true as const }
     }
   },
+  'update.openLogs': { mutates: false, assistant: false, handler: async () => ({ ok: await (await updates.get()).openUpdateLogs() }) },
   'app.ready': {
     mutates: false,
     assistant: false,
@@ -211,7 +272,28 @@ const desktopOps: OpTable = {
     handler: (ctx, patch) => {
       const next = coreOps['settings.update']!.handler(ctx, patch) as ReturnType<typeof getSettings>
       if (patch.assistantEnabled === false) stopAssistant()
+      if (patch.warningNotices !== undefined) refreshNotices()
       return next
+    }
+  },
+
+  // For the page's toast and dot; the tray line follows the same count. Not offered to an assistant.
+  'notices.unseen': {
+    mutates: false,
+    assistant: false,
+    handler: ({ db }) => {
+      const alerts = unseenWarnings(db)
+      setTrayWarnings(alerts.length)
+      return alerts
+    }
+  },
+  'notices.markSeen': {
+    mutates: false,
+    assistant: false,
+    handler: ({ db }, { keys }) => {
+      const alerts = markWarningsSeen(db, keys)
+      setTrayWarnings(alerts.length)
+      return alerts
     }
   },
 
@@ -271,6 +353,37 @@ const desktopOps: OpTable = {
     handler: () => ({
       text: buildDiagnostics({ dataDir: paths.dataDir, appVersion: app.getVersion(), platform: process.platform, arch: process.arch, osRelease: release(), error: session.readFailure() })
     })
+  },
+  'log.openFolder': { mutates: false, assistant: false, handler: async () => ({ ok: (await shell.openPath(join(paths.dataDir, 'logs'))) === '' }) },
+  'log.save': {
+    mutates: false,
+    assistant: false,
+    handler: async () => {
+      const file = await saveDialog({ title: nativeText().dialog.saveLog, defaultPath: `log-${reportDay()}.txt`, filters: [{ name: nativeText().dialog.textFiles, extensions: ['txt'] }] })
+      if (file) await writeFile(file, buildLogText(await reportParts()))
+      return { saved: file !== null }
+    }
+  },
+  'report.build': { mutates: false, assistant: false, handler: async (_c, { errorCode, what }) => ({ text: buildReport({ ...(await reportParts()), code: errorCode, userText: what }) }) },
+  'report.save': {
+    mutates: false,
+    assistant: false,
+    handler: async (_c, { errorCode, what }) => {
+      const file = await saveDialog({ title: nativeText().dialog.saveReport, defaultPath: `problem-report-${reportDay()}.txt`, filters: [{ name: nativeText().dialog.textFiles, extensions: ['txt'] }] })
+      if (file) await writeFile(file, buildReport({ ...(await reportParts()), code: errorCode, userText: what }))
+      return { saved: file !== null }
+    }
+  },
+  'report.openIssue': {
+    mutates: false,
+    assistant: false,
+    handler: async (_c, { errorCode }) => {
+      const url = buildIssueUrl({ ...(await reportParts()), code: errorCode })
+      // Only the project's own issue page, however the address was made.
+      if (!url.startsWith(`${ISSUES_NEW_URL}?`)) return { ok: false }
+      await shell.openExternal(url)
+      return { ok: true }
+    }
   },
   'auth.restoreErased': {
     mutates: false,
@@ -333,7 +446,7 @@ const desktopOps: OpTable = {
     handler: async () => {
       session.secrets()
       const win = focusedWindow()
-      const opts = { title: 'Export Kasboek', defaultPath: exportFileName(), filters: kasboekFilter }
+      const opts = { title: nativeText().dialog.exportData, defaultPath: exportFileName(), filters: kasboekFilter() }
       const res = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts)
       if (res.canceled || !res.filePath) return { file: null }
       return { file: await writeTransfer(res.filePath, 'export') }
@@ -345,7 +458,7 @@ const desktopOps: OpTable = {
     handler: async () => {
       // On the lock screen nobody may replace the data: only at first setup, once logged in, or when the account file can't be opened at all.
       if ((await session.status()).state === 'locked' && !session.accountUnreadable()) throw new AppError('auth.locked', 'Unlock Kasboek first.')
-      const file = await openDialog({ title: 'Import a Kasboek export', properties: ['openFile'], filters: kasboekFilter })
+      const file = await openDialog({ title: nativeText().dialog.importData, properties: ['openFile'], filters: kasboekFilter() })
       return file ? describeTransfer(file) : null
     }
   },
@@ -358,7 +471,7 @@ const desktopOps: OpTable = {
       const sync = await syncService.get()
       const reset = await importTransfer(input, { joining: sync.isPendingJoin(input.token) })
       // Joining a sync folder: from now on this computer syncs with it too.
-      await sync.afterImport(input.token).catch((err: unknown) => console.warn('[sync] join failed:', err))
+      await sync.afterImport(input.token).catch((err: unknown) => logEvent({ lvl: 'warn', area: 'sync', op: 'sync.join', err }))
       return { status: await session.status(), reset }
     }
   },
@@ -569,7 +682,7 @@ const desktopOps: OpTable = {
     mutates: true,
     assistant: false,
     handler: async ({ db }) => {
-      const folder = await openDialog({ title: 'Choose a backup folder', properties: ['openDirectory', 'createDirectory'] })
+      const folder = await openDialog({ title: nativeText().dialog.backupFolder, properties: ['openDirectory', 'createDirectory'] })
       if (folder) updateSettings(db, { autoBackupFolder: folder })
       return { folder }
     }
@@ -650,6 +763,15 @@ export function opContext(actor: OpContext['actor']): OpContext {
 
 /** Runs an operation, refusing everything but the login operations while locked. */
 export async function dispatch(name: OpName, input: unknown, actor: OpContext['actor']) {
+  const result = await dispatchOp(name, input, actor)
+  // An unexpected failure (op.failed) was logged with its stack where it happened, in runOp.
+  if (!result.ok && result.error.code !== 'op.failed') {
+    logEvent({ lvl: publicCode(result.error.code) === UNREGISTERED_CODE ? 'error' : 'warn', area: 'ipc', code: result.error.code, op: Object.hasOwn(contract, name) ? name : 'unknown' })
+  }
+  return result
+}
+
+async function dispatchOp(name: OpName, input: unknown, actor: OpContext['actor']) {
   // The account is read while the window starts: only the operations about the app and preferences go ahead of it.
   if (opWaitsForSession(name)) await session.whenSessionReady()
   const refusal = lockedRefusal(name, session.isUnlocked())
@@ -670,21 +792,25 @@ export async function dispatch(name: OpName, input: unknown, actor: OpContext['a
 /** Work that waits for the database: due backups and, when switched on, fresh exchange rates. */
 function afterUnlock(): void {
   backupAfterUnlock()
+  refreshNotices()
   void syncService
     .get()
     .then((sync) => sync.runSync())
-    .catch((err: unknown) => console.warn('[sync] could not start a sync:', err instanceof Error ? err.message : err))
+    .catch((err: unknown) => logEvent({ lvl: 'warn', area: 'sync', op: 'sync.run', err }))
   if (!session.isUnlocked() || !shouldAutoUpdate(session.db())) return
   updateEcbRates(session.db())
     .then(({ added }) => added > 0 && notifyChanged('system'))
-    .catch((err: unknown) => console.warn('[fx] automatic update failed:', err instanceof Error ? err.message : err))
+    .catch((err: unknown) => logEvent({ lvl: 'warn', area: 'fx', op: 'fx.update', err }))
 }
 
 let changeTimer: NodeJS.Timeout | null = null
 function notifyChanged(actor: OpContext['actor']): void {
   if (session.isUnlocked()) forgetFacts(session.db())
   if (changeTimer) clearTimeout(changeTimer)
-  changeTimer = setTimeout(() => session.broadcast({ type: 'data.changed', actor }), 50)
+  changeTimer = setTimeout(() => {
+    session.broadcast({ type: 'data.changed', actor })
+    refreshNotices()
+  }, 50)
 }
 
 /** Only our own page may call operations; never a page that got navigated to. */

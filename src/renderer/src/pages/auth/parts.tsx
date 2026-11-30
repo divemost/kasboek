@@ -3,14 +3,23 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { DeviceAuthKind } from '@shared/types'
 import { MIN_PASSWORD_LENGTH, checkPassword } from '@shared/password'
+import { publicCode } from '@shared/error-codes'
+import { authErrorKey, cleanCode, type AuthErrorContext } from '@shared/code-rules'
 import { Button, Field, FormError, Input, PasswordInput, cx } from '../../components/ui'
 import { useToast } from '../../components/Toast'
 import { ApiError, call } from '../../lib/api'
-import { errorMessage } from '../../lib/error-message'
+import { errorMessage, withCodeLine } from '../../lib/error-message'
+import i18n from '../../i18n'
 import { recoveryKeyConfirmed, totpStepView } from '@shared/setup-rules'
 
-/** Errors from the main process come in English; the ones with a translation here are shown in the chosen language. */
-export const errText = (e: unknown): string => (e instanceof ApiError ? errorMessage(e) : String(e))
+/** An error in the chosen language, with its code on a second line. Anything that is not an error from the main process counts as an unexpected failure. */
+export const errText = (e: unknown): string => withCodeLine(errorMessage(e instanceof ApiError ? e : { code: 'op.failed' }))
+
+/** An error in the person's language, with the text that fits this screen when there is one. */
+export function authErrText(e: unknown, ctx: AuthErrorContext, deviceName: string): string {
+  const key = e instanceof ApiError ? authErrorKey(e.code, ctx) : null
+  return key && e instanceof ApiError ? withCodeLine({ text: i18n.t(key, { name: deviceName }), code: publicCode(e.code) }) : errText(e)
+}
 
 export function DeviceIcon({ kind, size = 16 }: { kind: DeviceAuthKind; size?: number }) {
   return kind === 'touch-id' ? <Fingerprint size={size} /> : kind === 'windows-hello' ? <ScanFace size={size} /> : <KeyRound size={size} />
@@ -65,18 +74,18 @@ export function PasswordFields({ value, onChange, autoFocus }: { value: { a: str
 
 export const passwordsOk = (v: { a: string; b: string }): boolean => checkPassword(v.a).ok && v.a === v.b
 
-export function CodeInput({ value, onChange, autoFocus, id }: { value: string; onChange: (v: string) => void; autoFocus?: boolean; id?: string }) {
+export function CodeInput({ value, onChange, autoFocus, id, errorId }: { value: string; onChange: (v: string) => void; autoFocus?: boolean; id?: string; /** The id of the error shown for this field, if there is one. */ errorId?: string }) {
   return (
     <Input
       id={id}
       inputMode="numeric"
       autoComplete="one-time-code"
       autoFocus={autoFocus}
-      maxLength={6}
-      placeholder="123456"
+      aria-invalid={errorId ? true : undefined}
+      aria-describedby={errorId}
       className="num text-center text-lg tracking-[0.4em]"
       value={value}
-      onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 6))}
+      onChange={(e) => onChange(cleanCode(e.target.value))}
     />
   )
 }
@@ -150,7 +159,7 @@ export function TotpSetup({ onDone, onCancel }: { onDone: () => void; onCancel?:
   if (view.error) {
     return (
       <div className="flex flex-col gap-4">
-        <p role="alert" className="rounded-lg bg-warning-soft px-3 py-2 text-[13px] text-warning">
+        <p role="alert" className="whitespace-pre-line rounded-lg bg-warning-soft px-3 py-2 text-[13px] text-warning">
           {failure}
         </p>
         {onCancel && (
@@ -174,7 +183,7 @@ export function TotpSetup({ onDone, onCancel }: { onDone: () => void; onCancel?:
             toast(t('auth.totpEnabled'))
             onDone()
           })
-          .catch((err) => setError(errText(err)))
+          .catch((err) => setError(authErrText(err, { screen: 'totp-on' }, '')))
           .finally(() => setBusy(false))
       }}
     >

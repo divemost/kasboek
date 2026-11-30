@@ -10,7 +10,7 @@ import { Button, Card, CardHeader, PageHeader, Select, cx } from '../components/
 import { useToast } from '../components/Toast'
 import { SNIFF_BYTES, fileKindOf, isCancelledRead } from '@shared/pdf-import'
 import { ApiError, call, useOp } from '../lib/api'
-import { errorMessage } from '../lib/error-message'
+import { errorMessage, withCodeLine } from '../lib/error-message'
 import { openSettingsTab } from '../lib/settings-tab'
 import { formatDateTime } from '../lib/format'
 import { useAssistantEnabled, useSettings } from '../lib/settings'
@@ -84,7 +84,7 @@ export function ImportPage({ go }: { go: (p: Page, filter?: Record<string, unkno
         if (e.type === 'import.checkDone' && e.sessionId === sessionRef.current) {
           setAssisting(null)
           if (e.error) {
-            if (e.error.code !== 'assistant.cancelled') toast(errorMessage(e.error), 'error')
+            if (e.error.code !== 'assistant.cancelled') toast(withCodeLine(errorMessage(e.error)), 'error')
           } else {
             void call('import.preview', { sessionId: e.sessionId }).then(setPreview)
             toast(t(kindRef.current === 'pdf' ? 'import.pdf.ai.done' : 'import.checked'))
@@ -185,7 +185,7 @@ export function ImportPage({ go }: { go: (p: Page, filter?: Record<string, unkno
             <>
               <div className="flex items-center gap-2.5">
                 <Check size={20} strokeWidth={2.5} aria-hidden="true" className="text-accent" />
-                <h2 className="font-serif text-[22px] font-medium">{t('overview.start.doneTitle')}</h2>
+                <h2 className="font-serif text-[22px] font-semibold">{t('overview.start.doneTitle')}</h2>
               </div>
               <p id="import-done-body" className="mt-1 pl-[30px] text-muted">{t('overview.start.doneBody', { count: done.imported, account: (accounts.data ?? []).find((a) => a.id === done.accountId)?.name ?? '' })}</p>
               <div ref={doneActions} className="mt-4 flex flex-wrap gap-2 pl-[30px]">

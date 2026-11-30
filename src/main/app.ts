@@ -7,7 +7,7 @@ import { stopMcpBridge, syncMcpBridge } from './mcp/bridge'
 import { paths } from './paths'
 import { hasTray, initTray, refreshTray, stopTray, syncTray } from './tray'
 import { quitWhenAllWindowsClosed, shouldHideOnClose } from '@shared/window-policy'
-import { startAlertChecks } from './notify'
+import { startNoticeChecks } from './notices'
 import { isDevRendererUrl } from './trusted-url'
 import { closeSplash, splashMinimumElapsed, splashStep } from './splash'
 import { MAIN_WINDOW_SAFETY_MS, shouldShowMainWindow } from './startup-plan'
@@ -173,7 +173,7 @@ export async function startApp({ background }: { background: boolean }): Promise
   splashStep('data-opened')
   startBackupScheduler()
   startAutoLock()
-  startAlertChecks()
+  startNoticeChecks()
   // Keep the MCP bridge in step with the lock state and the setting.
   initTray({ startedInTray: background, open: showMainWindow })
   keepInStep = setInterval(() => {

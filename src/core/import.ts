@@ -19,6 +19,7 @@ import { decode, detectDelimiter, parseCsv } from './csv/read'
 import type { PdfLine } from './pdf/lines'
 import { isPdf } from './pdf/detect'
 import { reconcile, runningMismatches, type StatementBalances, type StatementPeriod } from './pdf/statement'
+import { logEvent } from './log'
 
 export interface RowOverride {
   decided?: 'include' | 'skip' | null
@@ -678,7 +679,7 @@ export function commit(db: Db, id: string, saveProfile: boolean): ImportCommitRe
     try {
       bankBalance = setBankBalance(db, { accountId: s.accountId, date: fromFile.date, balanceCents: fromFile.cents, note: s.kind === 'pdf' ? 'From the PDF' : s.kind === 'xml' ? 'From the XML' : 'From the CSV' })
     } catch (err) {
-      console.warn('[import] closing balance from the file not recorded:', err instanceof Error ? err.message : err)
+      logEvent({ lvl: 'warn', area: 'import', op: 'import.closing_balance', err })
       balanceNote = err instanceof Error ? err.message : 'The closing balance in the file could not be recorded.'
     }
   }

@@ -3,10 +3,11 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { UpdateStatus } from '@shared/types'
 import { call } from '../lib/api'
+import { updateErrorMessage, withCodeLine } from '../lib/error-message'
 import { errText } from '../pages/auth/parts'
 import { Rich } from './AssistantPanel'
 import { useToast } from './Toast'
-import { Button, Modal } from './ui'
+import { Button, FormError, Modal } from './ui'
 
 export function useUpdate(): UpdateStatus | null {
   const [status, setStatus] = useState<UpdateStatus | null>(null)
@@ -47,6 +48,24 @@ export function UpdateButton() {
   )
 }
 
+/** The update's problem in the person's language, with its number, and the button for the log folder when the update left one. */
+export function UpdateError({ status }: { status: UpdateStatus }) {
+  const { t } = useTranslation()
+  const toast = useToast()
+  const message = updateErrorMessage(status)
+  if (!message) return null
+  return (
+    <div className="flex flex-col items-start gap-2">
+      <FormError>{withCodeLine(message)}</FormError>
+      {status.logDir && (
+        <Button size="sm" onClick={() => void call('update.openLogs').then((r) => r.ok || toast(t('settings.logFolderFailed'), 'error'), (e) => toast(errText(e), 'error'))}>
+          {t('settings.openLogFolder')}
+        </Button>
+      )}
+    </div>
+  )
+}
+
 function UpdateModal({ status, open, onClose }: { status: UpdateStatus; open: boolean; onClose: () => void }) {
   const { t } = useTranslation()
   const toast = useToast()
@@ -74,13 +93,15 @@ function UpdateModal({ status, open, onClose }: { status: UpdateStatus; open: bo
               <div className="h-full rounded-full bg-accent transition-[width] duration-300" style={{ width: `${percent}%` }} />
             </div>
             <p className="mt-1.5 text-xs text-muted">{t('update.downloading', { percent, size: mb(status.sizeBytes) })}</p>
+            {status.downloadNote && <p role="status" className="mt-1 text-xs text-warning">{t(`update.${status.downloadNote}`)}</p>}
           </div>
         )}
         {status.state === 'ready' && <p className="text-muted">{restart ? t('update.readyRestart') : t(`update.ready.${status.kind}`)}</p>}
+        {(status.state === 'ready' || status.state === 'preparing') && status.kind === 'msi' && <p className="text-muted">{t('update.bridgesNote')}</p>}
         {status.state === 'preparing' && <p className="flex items-center gap-2 font-medium"><RefreshCw size={14} className="animate-spin text-accent" />{t('update.preparing')}</p>}
         {status.state === 'installing' && <p className="flex items-center gap-2 font-medium"><RefreshCw size={14} className="animate-spin text-accent" />{t('update.installing')}</p>}
         {status.state === 'opened' && <p className="font-medium">{t(`update.opened.${status.kind}`)}</p>}
-        {status.error && <p className="text-negative">{status.error}</p>}
+        <UpdateError status={status} />
         {!status.kind && <p className="text-warning">{t('update.noFile')}</p>}
         <p className="text-xs text-muted">{t('update.safety')}</p>
 
@@ -89,10 +110,11 @@ function UpdateModal({ status, open, onClose }: { status: UpdateStatus; open: bo
             <ExternalLink size={13} /> {t('update.releasePage')}
           </button>
           <div className="flex gap-2">
+            {status.state === 'downloading' && <Button onClick={() => act(call('update.cancel'))}>{t('update.cancel')}</Button>}
             {!busy && <Button onClick={onClose}>{t('update.later')}</Button>}
             {status.kind && (status.state === 'available' || status.state === 'error') && (
-              <Button variant="primary" icon={<ArrowDownToLine size={14} />} onClick={() => act(call('update.download'))}>
-                {status.sizeBytes ? t('update.downloadSize', { size: mb(status.sizeBytes) }) : t('update.download')}
+              <Button variant="primary" icon={status.state === 'error' ? <RefreshCw size={14} /> : <ArrowDownToLine size={14} />} onClick={() => act(call('update.download'))}>
+                {status.state === 'error' ? t('update.retry') : status.sizeBytes ? t('update.downloadSize', { size: mb(status.sizeBytes) }) : t('update.download')}
               </Button>
             )}
             {(status.state === 'ready' || status.state === 'preparing') && (

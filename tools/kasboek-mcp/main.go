@@ -214,19 +214,29 @@ func defaultDataDir() string {
 	}
 }
 
+// runApply is --apply-update: the update, with a failure (or panic) written to helper.log next to the plan.
+func runApply(planPath string) error {
+	return applyAndLog(planPath, applyUpdate)
+}
+
 func main() {
 	dataDir := flag.String("data-dir", "", "Kasboek's data folder (default: the standard location for this OS)")
 	showVersion := flag.Bool("version", false, "print the version and exit")
 	cleanup := flag.Bool("uninstall-cleanup", false, "used by the uninstaller: remove Kasboek from the Claude apps' settings and delete caches")
 	removeData := flag.Bool("remove-data", false, "with --uninstall-cleanup: also delete Kasboek's data folder")
 	apply := flag.String("apply-update", "", "used by Kasboek's updater (Windows): install the update described by this plan file, then open Kasboek again")
+	closeBridges := flag.String("close-bridges", "", "used by the Windows installer: end the kasboek-mcp programs that run from this install folder, so the update can replace them")
 	flag.Parse()
 	if *showVersion {
 		fmt.Println(version)
 		return
 	}
+	if *closeBridges != "" {
+		closeBridgesFlag(*closeBridges)
+		return
+	}
 	if *apply != "" {
-		if err := applyUpdate(*apply); err != nil {
+		if err := runApply(*apply); err != nil {
 			fmt.Fprintln(os.Stderr, "kasboek-mcp:", err)
 			os.Exit(1)
 		}

@@ -194,6 +194,10 @@ export interface Settings {
    * differs in any field, or is from an older list of what is sent, counts as not agreed.
    */
   aiCheckConsent: { provider: string; baseUrl: string; model: string; version: number; at: string } | null
+  /** Show a short in-app message, a dot on Overview and a tray line for new warnings (budgets, balances). Never a system notification. */
+  warningNotices: boolean
+  /** Keys of the warnings (see core/alerts) the person has already seen; only keys that are still current are kept. Not changeable through settings.update. */
+  seenWarnings: string[]
 }
 
 /** Something the assistant remembers between conversations. */
@@ -293,7 +297,14 @@ export interface UpdateStatus {
   sizeBytes: number | null
   /** Download progress, 0–1. */
   progress: number
+  /** While downloading: nothing came in for a while (`stalled`), or the connection broke and it tries again (`retrying`). */
+  downloadNote: 'stalled' | 'retrying' | null
+  /** English, for the log only. Screens show the text for `errorCode` (`errors.<code>`, with `errorVars`) and its number. */
   error: string | null
+  errorCode: string | null
+  errorVars: Record<string, string> | null
+  /** The folder with the logs of the update (opened by `update.openLogs`); null when there is none to look at. */
+  logDir: string | null
   lastCheckedAt: string | null
   /** False in development runs, where nothing is checked. */
   supported: boolean

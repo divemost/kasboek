@@ -31,8 +31,11 @@ import { FolderStore } from '@core/sync-store-folder'
 import type { PickedTransfer, SyncStatus } from '@shared/types'
 import { startupLog } from '../graphics'
 import { paths } from '../paths'
+import { nativeTexts } from '../native-texts'
+import { getPrefs } from '../prefs'
 import { broadcast, db as liveDb, isUnlocked, onLock } from '../session'
 import { describeTransfer, writeTransfer } from '../transfer/service'
+import { logEvent } from '../applog'
 
 const SNAPSHOT_EVERY_MS = 24 * 3600_000
 const ACTIVE_DAYS = 90
@@ -277,7 +280,7 @@ async function choosePlace(title: string, webdav?: WebDavInput): Promise<Chosen 
 export async function startSync(input: { webdav?: WebDavInput } = {}): Promise<SyncStatus> {
   const db = liveDb()
   if (sync.isEnabled(db) && sync.getMeta(db, 'groupId')) throw new AppError('sync.already', 'This computer already syncs.')
-  const chosen = await choosePlace('Choose a folder to sync through', input.webdav)
+  const chosen = await choosePlace(nativeTexts(getPrefs().language).dialog.syncCreate, input.webdav)
   if (!chosen) return syncStatus()
   const { store, place } = chosen
   if (await readGroup(store)) throw new AppError('sync.exists', 'This place already holds Kasboek sync data. Use “Join” to sync with it.')
@@ -325,7 +328,7 @@ export function removeJoinLeftovers(): void {
 export async function pickJoin(input: { webdav?: WebDavInput } = {}): Promise<PickedTransfer> {
   // Choosing again replaces an earlier, unfinished join.
   for (const token of [...pendingJoins.keys()]) cancelJoin(token)
-  const chosen = await choosePlace('Choose the sync folder to join', input.webdav)
+  const chosen = await choosePlace(nativeTexts(getPrefs().language).dialog.syncJoin, input.webdav)
   if (!chosen) throw new AppError('sync.cancelled', 'No folder chosen.')
   const { store, place } = chosen
   if (!(await readGroup(store))) {
@@ -386,7 +389,7 @@ async function attachPlace(db: Db, place: Place): Promise<void> {
 }
 
 export async function attach(input: { webdav?: WebDavInput } = {}): Promise<SyncStatus> {
-  const chosen = await choosePlace('Choose the sync folder on this computer', input.webdav)
+  const chosen = await choosePlace(nativeTexts(getPrefs().language).dialog.syncHere, input.webdav)
   if (!chosen) return syncStatus()
   const db = liveDb()
   if (chosen.password !== undefined) setSecret(db, 'webdavPassword', chosen.password)
@@ -632,7 +635,7 @@ export function startSyncScheduler(): void {
       const me = ctx && sync.getMeta(ctx.db, 'deviceId')
       if (ctx && me && me === ctx.local.deviceId) pushChanges(ctx.db, ctx.key, ctx.groupId, me)
     } catch (err) {
-      console.error('[sync] before lock failed', err)
+      logEvent({ lvl: 'error', area: 'sync', op: 'sync.before_lock', err })
     }
   })
 }

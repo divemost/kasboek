@@ -44,6 +44,8 @@ const id = z.number().int().positive()
 /** A bank's exchange cost on top of the reference rate, in percent; null clears it. */
 const fxCostPct = z.number().min(0).max(20).nullable()
 const cents = z.number().int().min(-1e12).max(1e12)
+/** What a problem report is about: the public code of an error (AREA-NNN) and what the person wrote. */
+const reportInput = z.object({ errorCode: z.string().regex(/^[A-Z]{2,4}-\d{3}$/).optional(), what: z.string().max(2000).optional() }).strict()
 const code = z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit code.')
 
 /** An AI provider: a built-in one or a custom one (custom-…). */
@@ -116,9 +118,25 @@ export const contract = {
   'update.status': { input: empty, output: out<UpdateStatus>() },
   'update.check': { input: empty, output: out<UpdateStatus>() },
   'update.download': { input: empty, output: out<UpdateStatus>() },
+  /** Stops a running download and removes what was downloaded. */
+  'update.cancel': { input: empty, output: out<UpdateStatus>() },
   /** Backs up, then installs (Windows, AppImage: Kasboek closes and opens again) or opens the file. */
   'update.install': { input: empty, output: out<UpdateStatus>() },
   'update.openPage': { input: empty, output: out<{ ok: true }>() },
+  /** Opens the folder with the update's logs in the file manager. Takes no path; the main process knows it. */
+  'update.openLogs': { input: empty, output: out<{ ok: boolean }>() },
+
+  /* ----- Log and problem report (desktop only, not offered to the assistant; all work while locked) ----- */
+  /** Opens the folder with the log files in the file manager. Takes no path; the main process knows it. */
+  'log.openFolder': { input: empty, output: out<{ ok: boolean }>() },
+  /** Asks where to save one file with all log files, redacted. */
+  'log.save': { input: empty, output: out<{ saved: boolean }>() },
+  /** The text of the problem report; `errorCode` is the public code of the error (AREA-NNN) it is about. */
+  'report.build': { input: reportInput, output: out<{ text: string }>() },
+  /** Asks where to save the problem report. */
+  'report.save': { input: reportInput, output: out<{ saved: boolean }>() },
+  /** Opens the project's new-issue page in the browser, filled in with the short facts. The address is made in the main process. */
+  'report.openIssue': { input: reportInput, output: out<{ ok: boolean }>() },
 
   /* ----- Login ----- */
   'auth.status': { input: empty, output: out<AuthStatus>() },
@@ -270,7 +288,7 @@ export const contract = {
 
   /* ----- Data ----- */
   'settings.get': { input: empty, output: out<Settings>() },
-  'settings.update': { input: z.object({ currency, fxAutoUpdate: z.boolean(), hideAccountNumbers: z.boolean(), assistantEnabled: z.boolean() }).partial().strict(), output: out<Settings>() },
+  'settings.update': { input: z.object({ currency, fxAutoUpdate: z.boolean(), hideAccountNumbers: z.boolean(), assistantEnabled: z.boolean(), warningNotices: z.boolean() }).partial().strict(), output: out<Settings>() },
 
   /* ----- Net worth, investments, year ----- */
   'networth.summary': {
@@ -510,6 +528,8 @@ export const contract = {
     input: empty,
     output: out<Alert[]>()
   },
+  'notices.unseen': { input: empty, output: out<Alert[]>() },
+  'notices.markSeen': { input: z.object({ keys: z.array(z.string().max(200)).max(200) }).strict(), output: out<Alert[]>() },
   'summary.review': {
     description: 'Facts for a review of one month (YYYY-MM): income and spending against the average of the three months before, each spending category against its average (biggest change first), budgets that went over, and payments that stand out (far above what that payee usually costs, or a large first payment). All in cents of the main currency.',
     input: z.object({ month }).strict(),
@@ -741,6 +761,11 @@ export const PUBLIC_OPS: readonly OpName[] = [
   'auth.erase',
   'auth.showDataFolder',
   'auth.diagnostics',
+  'log.openFolder',
+  'log.save',
+  'report.build',
+  'report.save',
+  'report.openIssue',
   'auth.restoreErased',
   'transfer.pick',
   'transfer.import'
@@ -755,14 +780,17 @@ export interface KasboekBridge {
 }
 
 export type AppEvent =
-  | { type: 'backup.completed'; file: string }
-  | { type: 'backup.failed'; message: string }
+  /** `automatic`: made by the schedule, not by the person (no toast; the Backups page just refreshes). */
+  | { type: 'backup.completed'; file: string; automatic?: boolean }
+  | { type: 'backup.failed'; code: string }
   | { type: 'auth.locked'; reason: 'user' | 'idle' | 'system' }
   | { type: 'auth.refresh' }
   | { type: 'assistant.update'; status: AssistantStatus }
   | { type: 'import.updated' }
   | { type: 'insights.updated'; month: string }
   | { type: 'settings.changed' }
+  /** The tray asks for the Overview. */
+  | { type: 'notices.show' }
   | { type: 'update.changed'; status: UpdateStatus }
   | { type: 'import.checkProgress'; sessionId: string; groupsDone: number; groupsTotal: number; partsTotal: number }
   | { type: 'import.pdfProgress'; page: number; pages: number }

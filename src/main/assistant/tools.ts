@@ -67,7 +67,9 @@ const HIDDEN_SETTINGS = new Set([
   'autoBackupFolder', 'lastBackupFile', 'aiBaseUrl', 'baseUrl',
   // The assistant's own configuration: whether it is on, which provider and models, what it may do, what it remembers and sees.
   'assistantEnabled', 'aiProvider', 'aiProviders', 'aiChatModel', 'aiCsvModel', 'aiPdfModel', 'aiReasoning', 'aiCsvReasoning',
-  'chatModel', 'chatEffort', 'csvModel', 'csvEffort', 'permissions', 'memoryEnabled', 'pageContextEnabled', 'mcpEnabled', 'aiInsightsConsent', 'aiCheckConsent'
+  'chatModel', 'chatEffort', 'csvModel', 'csvEffort', 'permissions', 'memoryEnabled', 'pageContextEnabled', 'mcpEnabled', 'aiInsightsConsent', 'aiCheckConsent',
+  // How this window shows warnings, and which ones were seen.
+  'warningNotices', 'seenWarnings'
 ])
 
 /** What the assistant may know of the settings: not where the person keeps backups, nor which servers are used, nor how it is set up itself. */

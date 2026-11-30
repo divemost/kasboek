@@ -1,8 +1,10 @@
 import { createPortal } from 'react-dom'
 import { Eye, EyeOff, X } from 'lucide-react'
-import { createContext, useContext, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react'
+import { createContext, useContext, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { useTranslation } from 'react-i18next'
-import { closeAction, tabWrap, type CloseSource } from '@shared/modal-close'
+import { closeAction, focusIsLost, modalStack, tabWrap, type CloseSource } from '@shared/modal-close'
+import { codeIn } from '@shared/error-codes'
+import { fallbackFocus, openReport } from '../lib/report'
 import { revealedAfter, type RevealEvent } from '@shared/password-reveal'
 
 const FOCUSABLE = 'a[href], button:not(:disabled), input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
@@ -39,7 +41,7 @@ export function Button({
         else onClick?.(e)
       }}
       className={cx(
-        'inline-flex items-center justify-center gap-2 rounded-lg font-serif font-medium lining-nums whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
+        'inline-flex items-center justify-center gap-2 rounded-lg font-sans font-semibold lining-nums whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
         size === 'sm' ? 'h-8 px-3 text-[13px]' : 'h-9 px-4 text-sm',
         variant === 'primary' && 'bg-accent text-accent-fg hover:bg-accent-hover',
         variant === 'secondary' && 'border border-border bg-surface text-text hover:bg-surface-2',
@@ -74,7 +76,7 @@ export function PageHeader({ title, subtitle, action }: { title: ReactNode; subt
   return (
     <header className="mb-8 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
       <div>
-        <h1 className="font-serif text-[30px] leading-tight font-medium tracking-[-0.01em]">{title}</h1>
+        <h1 tabIndex={-1} className="font-serif focus:outline-none text-[30px] leading-tight font-medium tracking-[-0.01em]">{title}</h1>
         {subtitle && <p className="mt-1 text-muted">{subtitle}</p>}
       </div>
       {action}
@@ -82,12 +84,21 @@ export function PageHeader({ title, subtitle, action }: { title: ReactNode; subt
   )
 }
 
-/** An error shown under the field that caused it; read out by screen readers when it appears. */
+/** An error shown under the field that caused it; read out by screen readers when it appears. With the error's code in it, a small "Report" link follows. */
 export function FormError({ children, id }: { children: ReactNode; id?: string }) {
+  const { t } = useTranslation()
+  const code = typeof children === 'string' ? codeIn(children) : null
   return (
-    <p id={id} role="alert" className="selectable text-[13px] text-negative">
-      {children}
-    </p>
+    <div>
+      <p id={id} role="alert" className="selectable whitespace-pre-line text-[13px] text-negative">
+        {children}
+      </p>
+      {code && (
+        <button type="button" aria-label={t('report.reportThis')} className="min-h-6 text-[13px] font-medium text-negative underline" onClick={() => openReport(code)}>
+          {t('report.action')}
+        </button>
+      )}
+    </div>
   )
 }
 
@@ -115,6 +126,11 @@ const control =
 export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
   const hint = useContext(HintId)
   return <input {...rest} aria-describedby={describedBy(rest['aria-describedby'], hint)} className={cx(control, className)} />
+}
+
+export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const hint = useContext(HintId)
+  return <textarea {...rest} aria-describedby={describedBy(rest['aria-describedby'], hint)} className={cx(control.replace('h-9 ', ''), 'py-2', className)} />
 }
 
 /** A password field with an eye button: the text is only visible while the button is held down. */
@@ -218,17 +234,22 @@ export function Segmented<T extends string>({
   )
 }
 
-export function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+/** The id of the hint of the Row a control is in, so the control can be described by it. */
+export const HintIdContext = createContext<string | undefined>(undefined)
+
+export function Switch({ checked, onChange, label, describedBy }: { checked: boolean; onChange: (v: boolean) => void; label: string; describedBy?: string }) {
+  const hintId = useContext(HintIdContext)
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
       aria-label={label}
+      aria-describedby={describedBy ?? hintId}
       onClick={() => onChange(!checked)}
       className={cx(
         'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors',
-        checked ? 'bg-accent' : 'bg-border-strong'
+        checked ? 'bg-accent' : 'bg-input-border'
       )}
     >
       <span
@@ -268,6 +289,11 @@ export function EmptyState({ icon, title, body, action }: { icon: ReactNode; tit
   )
 }
 
+/** The open dialogs, the last one on top: only that one answers Escape. */
+const openModals: symbol[] = []
+/** True while a dialog is open (its focus trap keeps everything behind it out of reach). */
+export const modalIsOpen = (): boolean => openModals.length > 0
+
 export function Modal({
   open,
   title,
@@ -275,7 +301,8 @@ export function Modal({
   children,
   dismissible = true,
   closeOnBackdrop = false,
-  dirty = false
+  dirty = false,
+  describedBy: describedById
 }: {
   open: boolean
   title: ReactNode
@@ -286,6 +313,8 @@ export function Modal({
   closeOnBackdrop?: boolean
   /** Something was typed: Escape and the close button ask before closing. */
   dirty?: boolean
+  /** The id of text that describes the dialog, read out when it opens. */
+  describedBy?: string
 }) {
   const { t } = useTranslation()
   const [asking, setAsking] = useState(false)
@@ -315,7 +344,12 @@ export function Modal({
     const dialog = dialogRef.current
     if (dialog && !dialog.contains(document.activeElement)) (focusablesIn(bodyRef.current)[0] ?? dialog).focus()
     return () => {
-      if (opener.current?.isConnected) opener.current.focus()
+      // The control that opened it, or when that is gone (a toast's button) the place focus was before.
+      // Only when focus is lost (on the page's top) or still in this dialog: focus the person put elsewhere stays.
+      const active = document.activeElement
+      const lost = focusIsLost(active, document.body, !!dialog?.contains(active))
+      const back = opener.current?.isConnected ? opener.current : lost ? fallbackFocus() : null
+      back?.focus()
     }
   }, [open])
   // "Keep editing" puts focus back where it was, not on the page behind.
@@ -342,26 +376,37 @@ export function Modal({
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent): void => {
-      if (e.key !== 'Escape') return
+      if (e.key !== 'Escape' || !modalStack.answersEscape(openModals, self.current)) return
       if (asking) setAsking(false)
       else requestRef.current('escape')
     }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+    }
   }, [open, asking])
+  // Registered once per opening, so the order of the dialogs is the order they were opened in.
+  const self = useRef(Symbol('modal'))
+  useEffect(() => {
+    if (!open) return
+    const me = self.current
+    modalStack.open(openModals, me)
+    return () => modalStack.close(openModals, me)
+  }, [open])
   if (!open) return null
   // On document.body: a modal opened from the title bar (the update button) would otherwise sit inside
   // its window-drag area, where clicks and scrolling don't reach the page.
   return createPortal(
-    <div className="no-drag fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6" onMouseDown={() => request('backdrop')}>
+    <div className="no-drag fixed inset-0 z-50 flex overflow-y-auto bg-black/40 p-6" onMouseDown={() => request('backdrop')}>
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        aria-describedby={describedById}
         tabIndex={-1}
         onKeyDown={onTab}
-        className="w-full max-w-md outline-none rounded-xl border border-border bg-surface shadow-xl"
+        className="m-auto w-full max-w-md outline-none rounded-xl border border-border bg-surface shadow-xl"
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-border px-5 py-3.5">

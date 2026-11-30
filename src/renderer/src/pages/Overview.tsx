@@ -15,6 +15,7 @@ import { useAssistant } from '../components/AssistantPanel'
 import { Suggestions } from '../components/Suggestions'
 import { useToast } from '../components/Toast'
 import { errText } from './auth/parts'
+import { alertText } from '../lib/alert-text'
 import { formatDate, monthLabel, monthShort } from '../lib/format'
 import { useSettings } from '../lib/settings'
 import { openSettingsTab } from '../lib/settings-tab'
@@ -101,9 +102,7 @@ function OverviewMonth({ go, initialMonth, accounts, reloadAccounts }: { go: Go;
             >
               <AlertTriangle size={15} className={a.kind === 'budget' && a.level === 'near' ? 'text-warning' : 'text-negative'} />
               <span className="flex-1">
-                {a.kind === 'budget'
-                  ? t(a.level === 'over' ? 'alerts.budgetOver' : 'alerts.budgetNear', { name: a.name, spent: money(a.spentCents), budget: money(a.budgetCents), pct: Math.round((a.spentCents / a.budgetCents) * 100) })
-                  : t('alerts.balance', { name: a.name, date: formatDate(a.until, fmt), lowest: money(a.lowestCents, a.currency), due: money(a.dueCents, a.currency) })}
+                {alertText(t, a, money, fmt)}
               </span>
             </button>
           ))}
