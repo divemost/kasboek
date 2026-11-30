@@ -6,9 +6,11 @@
  *   - and right before Kasboek locks or quits, if anything changed since the last backup.
  * Old backups are thinned out by tier (see core/backup-tiers).
  */
+import { errorCodeOf } from '@core/errors'
 import type { OpName } from '@shared/contract'
 import { broadcast, isUnlocked, onLock } from '../session'
 import { runAutoBackupIfDue, runAutoBackupSync } from './service'
+import { logEvent } from '../applog'
 
 const IMPORTANT = new Set<OpName>(['import.commit', 'import.undo', 'transfer.import', 'transactions.delete', 'budgets.copyPrevious'])
 const SOON_MS = 5_000
@@ -23,9 +25,12 @@ function report(p: Promise<string | null>): void {
     if (file) {
       dirty = false
       lastRun = Date.now()
-      broadcast({ type: 'backup.completed', file })
+      broadcast({ type: 'backup.completed', file, automatic: true })
     }
-  }).catch((err: unknown) => broadcast({ type: 'backup.failed', message: err instanceof Error ? err.message : String(err) }))
+  }).catch((err: unknown) => {
+    logEvent({ lvl: 'warn', area: 'backup', code: errorCodeOf(err), op: 'backup.run', err })
+    broadcast({ type: 'backup.failed', code: errorCodeOf(err) })
+  })
 }
 
 function schedule(delay: number): void {
@@ -59,7 +64,7 @@ export function startBackupScheduler(): void {
     try {
       if (runAutoBackupSync()) dirty = false
     } catch (err) {
-      console.error('[backup] before lock failed', err)
+      logEvent({ lvl: 'error', area: 'backup', op: 'backup.before_lock', err })
     }
   })
 }

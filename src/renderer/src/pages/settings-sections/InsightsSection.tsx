@@ -9,7 +9,7 @@ import { Row } from './Row'
 export function InsightsSection() {
   const { t } = useTranslation()
   const toast = useToast()
-  const { prefs, updatePrefs } = useSettings()
+  const { prefs, updatePrefs, settings, update } = useSettings()
   const assistantEnabled = useAssistantEnabled()
   return (
     <Card>
@@ -18,6 +18,9 @@ export function InsightsSection() {
           {t('settings.insightsRestore')}
         </Button>
         <Switch label={t('settings.insights')} checked={prefs.insights} onChange={(v) => void updatePrefs({ insights: v })} />
+      </Row>
+      <Row label={t('settings.warningNotices')} hint={t('settings.warningNoticesHint')}>
+        <Switch label={t('settings.warningNotices')} checked={settings.warningNotices} onChange={(v) => void update({ warningNotices: v }).catch((e) => toast(errText(e), 'error'))} />
       </Row>
     </Card>
   )

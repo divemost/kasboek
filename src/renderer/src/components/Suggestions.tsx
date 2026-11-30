@@ -222,7 +222,7 @@ export function Suggestions({ month, monthText, go }: { month: string; monthText
               )}
               {aiError && (
                 <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3 text-[13px]" role="alert">
-                  <span className="text-negative">{aiError}</span>
+                  <span className="whitespace-pre-line text-negative">{aiError}</span>
                   <Button size="sm" disabled={writing || writingOther} title={otherReason} onClick={() => write()}>{t('insights.retry')}</Button>
                 </div>
               )}
@@ -283,7 +283,7 @@ function SentText({ month }: { month: string }) {
   return (
     <details className="border-t border-border px-5 py-2.5 text-xs" onToggle={open}>
       <summary className="cursor-pointer text-muted">{t('insights.consent.show')}</summary>
-      {error && <p className="mt-2 text-negative">{error}</p>}
+      {error && <p className="mt-2 whitespace-pre-line text-negative">{error}</p>}
       {text !== null && <pre className="selectable mt-2 max-h-64 overflow-auto rounded-lg border border-border bg-surface-2 p-3 text-[11px] leading-snug whitespace-pre-wrap">{text}</pre>}
     </details>
   )
@@ -312,7 +312,7 @@ function ConsentModal({ open, month, onClose, onSend }: { open: boolean; month: 
   return (
     <Modal open={open} title={t('insights.consent.title', { ai: info?.providerName ?? '' })} onClose={onClose}>
       <div className="flex max-h-[65vh] flex-col gap-3 overflow-y-auto pr-1 text-[13px]">
-        {error && <p className="text-negative">{error}</p>}
+        {error && <p className="whitespace-pre-line text-negative">{error}</p>}
         {!info && !error && <p className="text-muted">{t('insights.consent.loading')}</p>}
         {info && vars && (
           <>

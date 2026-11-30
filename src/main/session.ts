@@ -33,11 +33,13 @@ import type { AuthStatus, ErasedCopy } from '@shared/types'
 import { fsErrorText } from './fs-error'
 import { startupLog } from './graphics'
 import { paths } from './paths'
+import { nativeTexts } from './native-texts'
 import { getPrefs } from './prefs'
 import { accountExists, AccountReadError, describeReadFailure, keyProtection, loadAccount, readLegacyDbKey, removeAccountSideFiles, removeLegacyKeystore, saveAccount, takeRestoreNotice, type SealType } from './security/account-store'
 import { deviceAuthKind, peekDeviceAuthKind, releaseDeviceCheck, verifyDeviceUser } from './security/device-auth'
 import { keyIsOsProtected } from './security/device-mode'
 import { listErased, purgeErased, quarantineData, restoreErased } from './quarantine'
+import { logEvent } from './applog'
 
 interface Open {
   master: Buffer
@@ -129,7 +131,7 @@ async function readAccount(): Promise<void> {
     }
   }
   // Erased copies are kept for 30 days, then removed.
-  await purgeErased(paths).catch((err: unknown) => console.warn('[auth] could not clean up erased data:', err))
+  await purgeErased(paths).catch((err: unknown) => logEvent({ lvl: 'warn', area: 'auth', op: 'auth.purge_erased', err }))
   // Checking for Windows Hello takes a moment (PowerShell): never let the first screen wait for it. Only a
   // passwordless account needs it for the Lock screen; for the others it waits for startDeferredChecks().
   peekDeviceAuthKind(() => broadcast({ type: 'auth.refresh' }), { deviceMode: account?.mode === 'device' })
@@ -211,7 +213,7 @@ async function persistCounter(next: AccountData): Promise<void> {
   try {
     await saveAccount(next)
   } catch (err) {
-    console.warn('[auth] could not save the login attempts:', fsErrorText(err))
+    logEvent({ lvl: 'warn', area: 'auth', op: 'auth.save_attempts', err })
   }
 }
 
@@ -225,6 +227,9 @@ async function requireOsProtection(): Promise<void> {
     throw new AppError('auth.device_unprotected', 'Windows Hello or Touch ID can only replace the password when this computer protects Kasboek’s key (Windows account, macOS Keychain or a Linux keyring). Choose a password instead.')
   }
 }
+
+/** What the system's prompt says is being asked (the app's name stays: it is the system's prompt, shown outside the app). */
+const deviceReason = () => nativeTexts(getPrefs().language).device
 
 async function requireDevice(reason: string): Promise<void> {
   if (!(await deviceAuthKind())) throw new AppError('auth.no_device', 'Windows Hello or Touch ID is not available on this computer.')
@@ -253,7 +258,7 @@ export async function setup(mode: AuthMode, password?: string): Promise<{ recove
   if (mode === 'password' && !checkPassword(password ?? '').ok) throw new AppError('auth.weak_password', 'Choose a stronger password.')
   if (mode === 'device') {
     await requireOsProtection()
-    await requireDevice('Set up Kasboek')
+    await requireDevice(deviceReason().setup)
   }
   const legacyKey = await readLegacyDbKey()
   // A database or account copies without a readable account can't be opened by anyone: move them aside, don't delete or overwrite them.
@@ -277,7 +282,7 @@ export async function unlock(input: { password?: string; code?: string; remember
     // Check the 2FA code format first so a typo doesn't cost a Hello prompt.
     const needCode = acc.twoFactor && !rememberedUntil(acc)
     if (needCode && !/^\d{6}$/.test((input.code ?? '').trim())) throw new AppError('auth.code_required', 'Enter the 6-digit code from your authenticator app.')
-    await requireDevice('Unlock Kasboek')
+    await requireDevice(deviceReason().unlock)
     result = unlockWithDevice(acc, input.code || undefined, { remember: input.remember })
   } else {
     result = await unlockWithPassword(acc, input.password ?? '', input.code || undefined, { remember: input.remember })
@@ -322,7 +327,7 @@ export function closeForReplace(): void {
  */
 export async function erase(): Promise<void> {
   requireNoImport()
-  if (account?.mode === 'device') await requireDevice('Erase Kasboek')
+  if (account?.mode === 'device') await requireDevice(deviceReason().erase)
   lock('user')
   try {
     await setAside('data')
@@ -352,7 +357,7 @@ export async function restoreErasedData(name: string): Promise<void> {
 async function reauth(password?: string): Promise<void> {
   const acc = requireAccount()
   if (recovered) return
-  if (acc.mode === 'device') return requireDevice('Confirm it is you')
+  if (acc.mode === 'device') return requireDevice(deviceReason().confirm)
   checkThrottle(acc)
   if (!password || !acc.slots.password || !(await openSlot(acc.slots.password, password, 'password'))) {
     await persistCounter(recordFailure(acc))
@@ -374,7 +379,7 @@ export async function switchToPasswordless(currentPassword?: string): Promise<vo
   const { master } = secrets()
   await requireOsProtection()
   await reauth(currentPassword)
-  await requireDevice('Use Windows Hello or Touch ID for Kasboek')
+  await requireDevice(deviceReason().enable)
   await persist(setPasswordless(requireAccount(), master))
   recovered = false
 }

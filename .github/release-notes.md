@@ -1,27 +1,34 @@
 Kasboek — a private, local-first budget app with an AI assistant built in. Your data stays on your computer, encrypted and locked to your computer and login.
 
-## What’s new in 0.23.0
+## What’s new in 0.24.0
 
-Everything in 0.22.3 is included. **This is the last Kasboek version with new features.** The new native app (Finora) comes next. Kasboek itself will from now on only get security fixes.
+Everything in 0.23.0 is included. Kasboek still only gets fixes from here on, and the new app comes next.
 
 **New**
-- **Accounts page** (replaces Net worth): all your accounts and your net worth in one place. Add, edit and archive accounts there; accounts are no longer in Settings. You can also add an account right where you need it, for example when importing or on the Transactions page.
-- **Get started screen**: when Kasboek has no data yet, it offers three ways to begin: import a bank file, add your accounts by hand, or restore a backup.
-- **Import button in the top bar**, so importing is one click away from every page.
-- **New look**: Playfair Display for titles and buttons, Lato for text and numbers, and a new app icon (a serif K).
+- **A code for every error**: when something goes wrong, Kasboek now shows a short code (for example “Code: AUTH-003”) and a text in your language that says what to do.
+- **A local log**: Kasboek keeps a log of what happened on this computer, with a privacy filter. In Settings → About you can **Open log folder** or **Save log…**. Nothing is sent anywhere.
+- **Report a problem**: shows a preview of exactly what is included, and lets you **Save report…**, **Copy** it, or **Report on GitHub**. Reports on GitHub are public. The app adds no amounts, account numbers or names, and your own description is never put in the link.
 
 **Better**
-- Small windows and zoom: on a narrow window the assistant panel now floats over the page instead of squeezing it, and Kasboek remembers whether you had it open.
-- Safer dialogs: the dialog with your new recovery key can no longer be closed by accident, errors are shown inside the dialog, the keyboard focus stays inside an open dialog, and a double click no longer creates duplicates.
-- Easier to read and use with a keyboard or screen reader: better contrast and clearer labels.
-- Wording fixes in German, French, Dutch, Spanish and Portuguese.
-- The example amounts when setting up an account follow your number format.
-- The button in the banner for uncategorised transactions now says what it does.
+- Signing in says which code it asks for (for example “Code from your authenticator app”), codes pasted with spaces now work, sign-in errors are clearer and translated, and there is a “Can’t use Windows Hello / Touch ID? Use the recovery key” link.
+- Updating:
+  - The Claude connection (MCP bridge) is closed before installing, which fixes an update that could hang.
+  - The progress shown is honest, and a stalled download is noticed.
+  - Every update problem has a clear, translated message and a code.
+  - The logs of a failed try are kept.
+  - An install “for all users” (in Program Files) is detected, and you are pointed to the installer.
+- Failed automatic backups now say why. A saved automatic backup no longer shows a message; Settings → Backups shows the last one.
+- New warnings (a budget nearly spent, a balance that may go below zero) now show inside Kasboek: a short message, a dot on Overview and a line in the tray menu. They are shown once, also after a restart, and can be turned off in Settings → General.
+- Small windows and zoom, and the keyboard in dialogs and messages, work better.
+- Serif type is now used only for large titles, which makes small text easier to read.
 
 **Privacy**
-- Nothing changes about where your data goes. The new fonts are part of the app, so Kasboek does not load anything from the internet for its looks. Kasboek only remembers on this computer whether the assistant panel was open.
+- System notifications are gone: nothing pops up outside the app, and Kasboek makes no sound for warnings.
+- Nothing new leaves your computer. The log stays on this computer, and a problem report is only shared if you choose to share it.
 
-If you have 0.22.3, you get this version through the Update button.
+If the in-app update fails, download the installer from the releases page and run it.
+
+If you have 0.23.0, you get this version through the Update button.
 
 ## Download
 

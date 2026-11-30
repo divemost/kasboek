@@ -8,9 +8,11 @@ import { UpdateButton } from './components/Update'
 import { Tour } from './components/Tour'
 import { openSettingsTab } from './lib/settings-tab'
 import { Welcome } from './pages/Welcome'
+import { ReportHost } from './components/ReportDialog'
 import { ToastProvider, useToast } from './components/Toast'
 import { cx } from './components/ui'
 import { call } from './lib/api'
+import { errorMessage, withCodeLine } from './lib/error-message'
 import { AuthProvider, useAuth } from './lib/auth'
 import { PrefsProvider, SettingsProvider, useAssistantEnabled, usePrefs } from './lib/settings'
 import { Lock } from './pages/auth/Lock'
@@ -20,6 +22,9 @@ import { Overview } from './pages/Overview'
 import { Transactions, type TxFilter } from './pages/Transactions'
 import { showSetup } from '@shared/setup-rules'
 import { assistantPanelOpen, shellLayout } from '@shared/assistant-panel'
+import { overviewLabel } from '@shared/notices'
+import { backupToastWanted } from '@shared/toast-list'
+import { useWarningNotices } from './lib/notices'
 
 // Overview is the first screen and stays in the main bundle; the other pages load when first opened.
 const Budgets = lazy(() => import('./pages/Budgets').then((m) => ({ default: m.Budgets })))
@@ -49,6 +54,7 @@ export function App() {
       <PrefsProvider>
         <AuthProvider>
           <Gate />
+          <ReportHost />
         </AuthProvider>
       </PrefsProvider>
     </ToastProvider>
@@ -122,34 +128,44 @@ function Shell() {
     return () => window.removeEventListener('kasboek:open-assistant', open)
   }, [setAssistantOpen])
   const isMac = info.platform === 'darwin'
+  const newWarnings = useWarningNotices(page, setPage)
+  const newText = (count: number): string => t('notices.new', { count })
 
   useEffect(
     () =>
       window.kasboek.onEvent((e) => {
-        if (e.type === 'backup.completed') toast(t('settings.backupSaved', { file: e.file }))
-        if (e.type === 'backup.failed') toast(e.message, 'error')
+        if (e.type === 'backup.completed' && backupToastWanted(e)) toast(t('settings.backupSaved', { file: e.file }))
+        if (e.type === 'backup.failed') toast(withCodeLine(errorMessage(e)), 'error')
       }),
     [toast, t]
   )
 
-  const navItem = (p: Page, icon: ReactNode) => (
+  const navItem = (p: Page, icon: ReactNode) => {
+    const label = p === 'overview' ? overviewLabel(t('nav.overview'), newWarnings, newText) : t(`nav.${p}`)
+    return (
     <button
       key={p}
       type="button"
       data-tour={p}
       onClick={() => setPage(p)}
       aria-current={page === p ? 'page' : undefined}
-      title={compact ? t(`nav.${p}`) : undefined}
+      aria-label={label}
+      title={compact ? label : undefined}
       className={cx(
-        'flex h-9 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors',
+        'relative flex h-9 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors',
         compact && 'justify-center px-0',
         page === p ? 'bg-accent-soft text-accent-hover' : 'text-muted hover:bg-surface-2 hover:text-text'
       )}
     >
       {icon}
       <span className={compact ? 'sr-only' : undefined}>{t(`nav.${p}`)}</span>
+      {p === 'overview' && newWarnings > 0 && (
+        // Only a dot: the count is in the button's name and in the tray; no number and no animation.
+        <span aria-hidden="true" className={cx('size-1.5 rounded-full bg-warning forced-colors:forced-color-adjust-none forced-colors:bg-[CanvasText]', compact ? 'absolute top-1.5 right-2.5' : 'ml-auto')} />
+      )}
     </button>
-  )
+    )
+  }
 
   return (
     <div className="flex h-full">

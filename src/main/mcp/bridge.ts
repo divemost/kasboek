@@ -13,6 +13,7 @@ import type { McpClientsSeen } from '@shared/types'
 import { compactResult, describeChange, isPdfCommit, mcpTools, precheck } from '../assistant/tools'
 import { broadcast, db, isUnlocked } from '../session'
 import { discoveryFile, socketPath, type BridgeRequest, type BridgeResponse } from './channel'
+import { logEvent } from '../applog'
 
 type Run = (op: OpName, input: unknown, actor: 'assistant') => Promise<OpResult<unknown>>
 
@@ -127,7 +128,7 @@ function serve(socket: Socket, run: Run): void {
       }
       // Every request gets an answer, also when something fails (e.g. Kasboek locked meanwhile).
       handle(req, run).then(reply, (err: unknown) => {
-        console.error('[mcp bridge]', err)
+        logEvent({ lvl: 'error', area: 'mcp', op: 'bridge.request', err })
         reply({ id: req.id, ok: false, error: 'Kasboek couldn’t run this request. Check that it is open and unlocked, then try again.' })
       })
     }
@@ -148,7 +149,7 @@ export function syncMcpBridge(run: Run): void {
     server = createServer((s) => serve(s, run))
     lastError = null
     server.on('error', (err) => {
-      console.error('[mcp bridge]', err)
+      logEvent({ lvl: 'error', area: 'mcp', op: 'bridge.request', err })
       lastError = err.message
       failedAt = Date.now()
       server?.close()

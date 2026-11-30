@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { buildUpdatePlan, failedUpdateMessage, installKind, installStep, msiOutcome, msiOutcomeMessage, newer, oneAtATime, pickAsset, updateMayStillBeRunning, waitForHelperStart, type HelperProbe, type MsiOutcome, type UpdatePlanInput } from '@core/update'
+import { PENDING_GRACE_MS, WINDOW_OUTCOMES, buildUpdatePlan, relaunchAfterExit, failedUpdateMessage, installKind, installStep, isPerMachineInstall, msiOutcome, msiOutcomeMessage, newer, oneAtATime, pickAsset, updateFailure, updateMayStillBeRunning, waitForHelperStart, type HelperProbe, type MsiOutcome, type UpdateFailureKind, type UpdatePlanInput } from '@core/update'
+import { REGISTERED_CODES, publicCode } from '@shared/error-codes'
+import { errorKey } from '@shared/error-text'
+import en from '../src/renderer/src/i18n/locales/en.json'
 
 const files = ['Kasboek-0.12.0-win-x64.msi', 'Kasboek-0.12.0-win-arm64.msi', 'Kasboek-0.12.0-mac-arm64.dmg', 'Kasboek-0.12.0-mac-x64.dmg', 'Kasboek-0.12.0-x86_64.AppImage', 'Kasboek-0.12.0-arm64.AppImage', 'Kasboek-0.12.0-amd64.deb', 'Kasboek-0.12.0-arm64.deb', 'SHA256SUMS.txt'].map((name) => ({ name }))
 
@@ -30,7 +33,8 @@ describe('updates', () => {
   })
 })
 
-const texts = { waiting: 'w', installing: 'i', starting: 's', failed: 'f', cancelled: 'c', notClosed: 'n' }
+const texts = { waiting: 'w', installing: 'i', starting: 's', failed: 'f', cancelled: 'c', notClosed: 'n', disconnecting: 'd', stillWorking: 'sw', noProgress: 'np', slow: 'sl', failedNext: 'fn {{code}}' }
+const codes = { cancelled: 'UPD-018', failed: 'UPD-024' }
 const hash = 'ab'.repeat(32)
 const winPlan = (over: Partial<UpdatePlanInput> = {}): UpdatePlanInput => ({
   platform: 'win32',
@@ -45,6 +49,7 @@ const winPlan = (over: Partial<UpdatePlanInput> = {}): UpdatePlanInput => ({
   toVersion: '0.12.0',
   theme: 'dark',
   texts,
+  codes,
   ...over
 })
 
@@ -55,6 +60,7 @@ describe('update plan', () => {
     expect(plan.msi).toContain('Jérôme Dupont')
     expect(plan.sha256).toBe(hash)
     expect(plan.texts).toEqual(texts)
+    expect(plan.codes).toEqual(codes)
   })
 
   it('refuses a plan the helper would refuse, before Kasboek closes', () => {
@@ -107,10 +113,10 @@ describe('Windows Installer outcomes', () => {
   })
 
   it('has a message for every outcome', () => {
-    const all: MsiOutcome[] = ['ok', 'reboot', 'cancelled', 'busy', 'blocked', 'failed', 'not_closed', 'checksum']
+    const all: MsiOutcome[] = ['ok', 'reboot', 'cancelled', 'busy', 'blocked', 'failed', 'not_closed', 'checksum', 'timeout', 'no_installer']
     const messages = all.map((o) => msiOutcomeMessage(o, '0.12.0'))
     for (const m of messages) expect(m).toContain('0.12.0')
-    expect(new Set(messages.filter((_, i) => all[i] !== 'ok' && all[i] !== 'failed')).size).toBe(6)
+    expect(new Set(messages.filter((_, i) => all[i] !== 'ok' && all[i] !== 'failed' && all[i] !== 'no_installer')).size).toBe(7)
     expect(msiOutcomeMessage('busy', '1.0.0')).toMatch(/Another installation/)
     expect(msiOutcomeMessage('cancelled', '1.0.0')).toMatch(/cancelled/)
     expect(msiOutcomeMessage('not_closed', '1.0.0')).toMatch(/opened again/)
@@ -123,14 +129,67 @@ describe('after a restart', () => {
     expect(failedUpdateMessage('0.12.0', '0.12.1', null)).toBeNull()
   })
 
-  it('explains a failed install from the helper’s result', () => {
-    expect(failedUpdateMessage('0.12.0', '0.11.0', { code: 1618, outcome: 'busy' })).toBe(msiOutcomeMessage('busy', '0.12.0'))
-    expect(failedUpdateMessage('0.12.0', '0.11.0', { outcome: 'not_closed' })).toBe(msiOutcomeMessage('not_closed', '0.12.0'))
+  it('gives each outcome of the helper its own code, with the values its text needs', () => {
+    const codeFor = (outcome: string, code?: number): string | undefined => failedUpdateMessage('0.12.0', '0.11.0', { outcome, code })?.code
+    expect(codeFor('cancelled')).toBe('update.msi_cancelled')
+    expect(codeFor('busy', 1618)).toBe('update.msi_busy')
+    expect(codeFor('blocked')).toBe('update.msi_blocked')
+    expect(codeFor('not_closed')).toBe('update.not_closed')
+    expect(codeFor('checksum')).toBe('update.install_checksum')
+    expect(codeFor('reboot', 3010)).toBe('update.reboot')
+    expect(codeFor('failed', 1603)).toBe('update.msi_failed')
+    expect(codeFor('timeout')).toBe('update.msi_timeout')
+    expect(codeFor('no_installer')).toBe('update.msi_failed')
+    expect(failedUpdateMessage('0.12.0', '0.11.0', { code: 1603, outcome: 'failed' })).toMatchObject({ vars: { version: '0.12.0', exitCode: '1603' }, message: msiOutcomeMessage('failed', '0.12.0') })
+    expect(failedUpdateMessage('0.12.0', '0.11.0', { code: -1, outcome: 'failed' })?.vars['exitCode']).toBe('–')
   })
 
-  it('falls back to the general message without a usable result', () => {
-    const general = msiOutcomeMessage('failed', '0.12.0')
-    for (const result of [null, undefined, {}, { outcome: 'nonsense' }, { outcome: 7 }, 'text']) expect(failedUpdateMessage('0.12.0', '0.11.0', result)).toBe(general)
+  it('says the old version still runs when the helper reported success', () => {
+    expect(failedUpdateMessage('0.12.0', '0.11.0', { code: 0, outcome: 'ok' })).toMatchObject({ code: 'update.version_unchanged', vars: { version: '0.12.0' } })
+  })
+
+  it('says there is no result without a usable one', () => {
+    for (const result of [null, undefined, {}, { outcome: 'nonsense' }, { outcome: 7 }, 'text']) expect(failedUpdateMessage('0.12.0', '0.11.0', result)?.code, JSON.stringify(result)).toBe('update.no_result')
+  })
+
+  it('has a registered code and an English text for every failure, and a number for the helper window', () => {
+    const kinds: UpdateFailureKind[] = ['cancelled', 'busy', 'blocked', 'failed', 'not_closed', 'checksum', 'reboot', 'timeout', 'no_installer', 'no_result', 'version_unchanged']
+    const texts = en.errors as Record<string, string>
+    for (const kind of kinds) {
+      const { code, vars } = updateFailure(kind, '0.12.0', 1603)
+      expect(REGISTERED_CODES, kind).toContain(code)
+      expect(texts[errorKey(code).replace(/^errors\./, '')], code).toBeTruthy()
+      // Every {{value}} in the text is one the failure provides.
+      for (const m of texts[errorKey(code).replace(/^errors\./, '')]!.matchAll(/\{\{(\w+)\}\}/g)) expect(Object.keys(vars), `${code} ${m[0]}`).toContain(m[1])
+    }
+    for (const outcome of WINDOW_OUTCOMES) expect(publicCode(updateFailure(outcome, '').code), outcome).toMatch(/^UPD-\d{3}$/)
+  })
+
+  it('has an English text for every update code', () => {
+    const texts = en.errors as Record<string, string>
+    for (const code of REGISTERED_CODES.filter((c) => c.startsWith('update.'))) expect(texts[errorKey(code).replace(/^errors\./, '')], code).toBeTruthy()
+  })
+})
+
+describe('per-machine installs', () => {
+  const programFiles = ['C:\\Program Files', 'C:\\Program Files (x86)', undefined]
+
+  it('is one under Program Files, in either spelling, with any case or separators', () => {
+    expect(isPerMachineInstall('C:\\Program Files\\Kasboek\\Kasboek.exe', programFiles)).toBe(true)
+    expect(isPerMachineInstall('c:\\program files (x86)\\Kasboek\\Kasboek.exe', programFiles)).toBe(true)
+    expect(isPerMachineInstall('C:/Program Files/Kasboek/Kasboek.exe', programFiles)).toBe(true)
+    expect(isPerMachineInstall('C:\\Program Files\\..\\Users\\x\\Kasboek.exe', programFiles)).toBe(false)
+  })
+
+  it('allows every other folder: the person’s own, another drive, a portable copy', () => {
+    expect(isPerMachineInstall('C:\\Users\\Jérôme Dupont\\AppData\\Local\\Programs\\Kasboek\\Kasboek.exe', programFiles)).toBe(false)
+    expect(isPerMachineInstall('D:\\Apps\\Kasboek\\Kasboek.exe', programFiles)).toBe(false)
+    // A folder that only starts with the same letters is not inside it.
+    expect(isPerMachineInstall('C:\\Program Files Portable\\Kasboek.exe', programFiles)).toBe(false)
+  })
+
+  it('allows everything when Windows names no Program Files folder', () => {
+    expect(isPerMachineInstall('C:\\Program Files\\Kasboek\\Kasboek.exe', [undefined, ''])).toBe(false)
   })
 })
 
@@ -140,11 +199,13 @@ describe('update that may still be installing', () => {
 
   it('is left alone when the note is young, nothing is installed and there is no result', () => {
     expect(updateMayStillBeRunning('0.12.0', '0.11.0', null, at(60_000), now)).toBe(true)
-    expect(updateMayStillBeRunning('0.12.0', '0.11.0', undefined, at(4 * 60_000), now)).toBe(true)
+    expect(updateMayStillBeRunning('0.12.0', '0.11.0', undefined, at(15 * 60_000), now)).toBe(true)
+    // Longer than the helper's own limit for Windows Installer (12 minutes).
+    expect(PENDING_GRACE_MS).toBeGreaterThan(12 * 60_000)
   })
 
   it('is decided once the note is old, there is a result, or the version is already there', () => {
-    expect(updateMayStillBeRunning('0.12.0', '0.11.0', null, at(5 * 60_000), now)).toBe(false)
+    expect(updateMayStillBeRunning('0.12.0', '0.11.0', null, at(PENDING_GRACE_MS), now)).toBe(false)
     expect(updateMayStillBeRunning('0.12.0', '0.11.0', { outcome: 'failed' }, at(1000), now)).toBe(false)
     expect(updateMayStillBeRunning('0.12.0', '0.12.0', null, at(1000), now)).toBe(false)
   })
@@ -154,7 +215,7 @@ describe('update that may still be installing', () => {
   })
 
   it('still reports an old, failed install the usual way', () => {
-    expect(failedUpdateMessage('0.12.0', '0.11.0', null)).toBe(msiOutcomeMessage('failed', '0.12.0'))
+    expect(failedUpdateMessage('0.12.0', '0.11.0', null)?.code).toBe('update.no_result')
   })
 })
 
@@ -237,11 +298,11 @@ describe('one install at a time', () => {
   })
 
   it('shows "preparing" at once, closes on success and goes back to ready with the reason on failure', () => {
-    expect(installStep('prepare')).toEqual({ state: 'preparing', error: null })
+    expect(installStep('prepare')).toEqual({ state: 'preparing', error: null, errorCode: null, errorVars: null })
     expect(installStep('close')).toEqual({ state: 'installing' })
     expect(installStep('opened')).toEqual({ state: 'opened' })
-    expect(installStep('fail', 'The update could not be started.')).toEqual({ state: 'ready', error: 'The update could not be started.' })
-    expect(installStep('fail')).toEqual({ state: 'ready', error: null })
+    expect(installStep('fail', 'The update could not be started.', { code: 'update.start_failed', vars: {} })).toEqual({ state: 'ready', error: 'The update could not be started.', errorCode: 'update.start_failed', errorVars: {} })
+    expect(installStep('fail')).toEqual({ state: 'ready', error: null, errorCode: null, errorVars: null })
   })
 
   it('keeps the one-at-a-time guard through the preparing state', async () => {
@@ -262,5 +323,16 @@ describe('one install at a time', () => {
     release()
     expect(await first).toBe('installing')
     expect(await run()).toBe('installing')
+  })
+})
+
+describe('AppImage relaunch', () => {
+  it('waits for the old process and passes the path as an argument, not inside the script', () => {
+    const { command, args } = relaunchAfterExit(4321, "/home/a b/it's.AppImage")
+    expect(command).toBe('/bin/sh')
+    expect(args.slice(3)).toEqual(['4321', "/home/a b/it's.AppImage"])
+    expect(args[1]).toContain('kill -0 "$1"')
+    expect(args[1]).toContain('exec "$2"')
+    expect(args[1]).not.toContain('AppImage')
   })
 })

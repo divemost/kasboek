@@ -2,11 +2,17 @@
  * Entry point, kept small: the launch window appears as soon as Electron is ready, and the rest of
  * Kasboek (database, assistant, sync, …) is loaded after that, while the window shows progress.
  */
+import { release } from 'node:os'
+import { join } from 'node:path'
 import { app, dialog } from 'electron'
+import { logEvent, startAppLog } from './applog'
 import { applyGraphicsChoice, startupLog, storedTheme } from './graphics'
 import { isBackgroundLaunch, mustShowOnSecondInstance } from '@shared/window-policy'
 import { closeSplash, showSplash, splashStep } from './splash'
 import { SPLASH_HEAD_START_MS } from './startup-plan'
+import { nativeTexts } from './native-texts'
+import { paths } from './paths'
+import { getPrefs } from './prefs'
 
 const MCP_MODE = process.argv.includes('--mcp')
 // Started by the kasboek-mcp helper because a Claude app wants Kasboek: only the tray icon, locked.
@@ -14,7 +20,7 @@ const BACKGROUND = isBackgroundLaunch(process.argv)
 
 // 64-bit only (x64 or ARM64): larger address space for ASLR, and the only builds we ship and test.
 if (process.arch !== 'x64' && process.arch !== 'arm64') {
-  dialog.showErrorBox('Kasboek', 'Kasboek needs a 64-bit version of Windows, macOS or Linux.')
+  dialog.showErrorBox('Kasboek', nativeTexts(getPrefs().language).startup64)
   app.exit(1)
 }
 
@@ -40,6 +46,7 @@ if (firstCopy) {
   applyGraphicsChoice()
   app.whenReady().then(async () => {
     startupLog('electron ready')
+    startAppLog({ dir: join(paths.dataDir, 'logs'), version: app.getVersion(), commit: __BUILD_COMMIT__, os: `${process.platform} ${release()}`, arch: process.arch, lang: getPrefs().language, homes: [app.getPath('home')], echo: !app.isPackaged })
     if (!BACKGROUND) {
       // The launch window gets a head start: the app code is a large file that blocks this thread while it loads.
       const painted = showSplash(storedTheme())
@@ -52,7 +59,8 @@ if (firstCopy) {
   }).catch((err: unknown) => {
     const message = err instanceof Error ? err.message : String(err)
     startupLog(`start failed: ${message}`)
+    logEvent({ lvl: 'error', area: 'startup', op: 'start', err })
     closeSplash()
-    dialog.showErrorBox('Kasboek', `Kasboek could not start.\n\n${message}`)
+    dialog.showErrorBox('Kasboek', `${nativeTexts(getPrefs().language).startFailed}\n\n${message}`)
   })
 }

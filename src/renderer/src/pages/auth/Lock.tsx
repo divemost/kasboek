@@ -1,8 +1,9 @@
 import { Lock as LockIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, Field, Input, PasswordInput } from '../../components/ui'
-import { call } from '../../lib/api'
+import { keepsCode, recoveryLinkKey, type AuthErrorContext } from '@shared/code-rules'
+import { Button, Field, FormError, Input, PasswordInput } from '../../components/ui'
+import { ApiError, call } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { formatDate } from '../../lib/format'
 import { usePrefsFmt } from '../../lib/settings'
@@ -10,7 +11,7 @@ import { useToast } from '../../components/Toast'
 import { AuthCard, AuthLayout } from './AuthLayout'
 import { ImportFlow } from './ImportFlow'
 import { OpenFailureView } from './OpenFailure'
-import { CodeInput, DeviceIcon, errText, useDeviceName } from './parts'
+import { authErrText, CodeInput, DeviceIcon, errText, useDeviceName } from './parts'
 
 type View = 'unlock' | 'recovery' | 'erase' | 'import'
 
@@ -30,16 +31,41 @@ export function Lock() {
   const [more, setMore] = useState(false)
   const [busy, setBusy] = useState(false)
 
-  const run = (p: Promise<Parameters<typeof set>[0]>): void => {
+  const form = useRef<HTMLFormElement>(null)
+  // Where focus goes once the failed attempt is over: back to the Hello button, or to the first field.
+  const refocus = useRef<'button' | 'first' | null>(null)
+  useEffect(() => {
+    if (busy || !refocus.current) return
+    const root = form.current
+    const target = refocus.current === 'button' ? 'button[type=submit]' : 'input:not([type=checkbox]), button[type=submit]'
+    refocus.current = null
+    root?.querySelector<HTMLElement>(target)?.focus()
+  }, [busy])
+
+  const device = status.mode === 'device'
+  // A remembered computer skips the code; the real check happens in the main process.
+  const needCode = status.twoFactor && !status.rememberedUntil
+
+  const run = (p: Promise<Parameters<typeof set>[0]>, screen: AuthErrorContext['screen'] = 'unlock'): void => {
     setBusy(true)
     setError(null)
     p.then(set)
       .catch((e) => {
-        setError(errText(e))
-        setPassword('')
-        setCode('')
+        setError(authErrText(e, { screen, device, twoFactor: status.twoFactor }, deviceName))
+        // Windows Hello failed before the code was checked: it stays. Otherwise start over with the first field.
+        const unchecked = e instanceof ApiError && keepsCode(e.code)
+        if (!unchecked) {
+          setPassword('')
+          setCode('')
+        }
+        refocus.current = unchecked ? 'button' : 'first'
       })
       .finally(() => setBusy(false))
+  }
+
+  const openRecovery = (): void => {
+    setError(null)
+    setView('recovery')
   }
 
   if (status.error) {
@@ -75,9 +101,6 @@ export function Lock() {
     )
   }
 
-  const device = status.mode === 'device'
-  // A remembered computer skips the code; the real check happens in the main process.
-  const needCode = status.twoFactor && !status.rememberedUntil
   return (
     <AuthLayout>
       {view === 'unlock' && (
@@ -88,6 +111,7 @@ export function Lock() {
             </p>
           )}
           <form
+            ref={form}
             className="flex flex-col gap-4"
             onSubmit={(e) => {
               e.preventDefault()
@@ -97,12 +121,15 @@ export function Lock() {
           >
             {!device && (
               <Field label={t('auth.password')}>
-                {(id) => <PasswordInput id={id} autoFocus autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
+                {(id) => <PasswordInput id={id} autoFocus autoComplete="current-password" aria-invalid={error ? true : undefined} aria-describedby={error ? 'unlock-error' : undefined} value={password} onChange={(e) => setPassword(e.target.value)} />}
               </Field>
             )}
             {needCode && (
               <>
-                <Field label={t('auth.code')}>{(id) => <CodeInput id={id} value={code} onChange={setCode} autoFocus={device} />}</Field>
+                <Field label={t('auth.code')} hint={t('auth.codeHint')}>{(id) => <CodeInput id={id} value={code} onChange={setCode} autoFocus={device} errorId={error ? 'unlock-error' : undefined} />}</Field>
+                <button type="button" className="-mt-2 self-start text-[13px] text-muted underline hover:text-text" onClick={() => openRecovery()}>
+                  {t('auth.codeLost')}
+                </button>
                 <label className="-mt-2 flex items-center gap-2 text-[13px] text-muted">
                   <input type="checkbox" className="accent-[var(--accent)]" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
                   {t('auth.rememberComputer')}
@@ -110,8 +137,8 @@ export function Lock() {
               </>
             )}
             {status.twoFactor && status.rememberedUntil && <p className="text-xs text-muted">{t('auth.rememberedNote', { date: formatDate(status.rememberedUntil, fmt) })}</p>}
-            {error && <p className="text-[13px] text-negative" role="alert">{error}</p>}
-            {status.throttleSeconds > 0 && !error && <p className="text-[13px] text-warning">{t('auth.throttled', { s: status.throttleSeconds })}</p>}
+            {error && <FormError id="unlock-error">{error}</FormError>}
+            {status.throttleSeconds > 0 && <p className="text-[13px] text-warning">{t('auth.throttled', { s: status.throttleSeconds })}</p>}
             <Button
               type="submit"
               variant="primary"
@@ -122,8 +149,8 @@ export function Lock() {
             </Button>
           </form>
           <div className="mt-5 flex justify-between text-[13px]">
-            <button type="button" className="font-medium text-accent hover:underline" onClick={() => setView('recovery')}>
-              {t('auth.forgot')}
+            <button type="button" className="font-medium text-accent hover:underline" onClick={() => openRecovery()}>
+              {t(recoveryLinkKey(device), { name: deviceName })}
             </button>
             <button type="button" className="text-muted hover:text-negative" onClick={() => setView('erase')}>
               {t('auth.eraseLink')}
@@ -138,13 +165,13 @@ export function Lock() {
             className="flex flex-col gap-4"
             onSubmit={(e) => {
               e.preventDefault()
-              run(call('auth.unlockRecovery', { recoveryKey }))
+              run(call('auth.unlockRecovery', { recoveryKey }), 'recovery')
             }}
           >
             <Field label={t('auth.recoveryKey')}>
-              {(id) => <Input id={id} autoFocus value={recoveryKey} onChange={(e) => setRecoveryKey(e.target.value)} placeholder="XXXX-XXXX-XXXX-…" className="num font-mono" />}
+              {(id) => <Input id={id} autoFocus aria-invalid={error ? true : undefined} aria-describedby={error ? 'recovery-error' : undefined} value={recoveryKey} onChange={(e) => setRecoveryKey(e.target.value)} placeholder="XXXX-XXXX-XXXX-…" className="num font-mono" />}
             </Field>
-            {error && <p className="text-[13px] text-negative">{error}</p>}
+            {error && <FormError id="recovery-error">{error}</FormError>}
             <div className="flex justify-end gap-2">
               <Button onClick={() => setView('unlock')}>{t('auth.back')}</Button>
               <Button type="submit" variant="primary" disabled={busy || recoveryKey.length < 32}>

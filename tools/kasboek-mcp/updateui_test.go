@@ -14,11 +14,13 @@ func startNoWindow(updatePlan) (ui, error) { return &fakeUI{}, nil }
 // panicUI is a window that panics in every call.
 type panicUI struct{}
 
-func (panicUI) waiting()      { panic("waiting") }
-func (panicUI) installing()   { panic("installing") }
-func (panicUI) starting()     { panic("starting") }
-func (panicUI) failed(string) { panic("failed") }
-func (panicUI) close()        { panic("close") }
+func (panicUI) waiting()              { panic("waiting") }
+func (panicUI) disconnecting()        { panic("disconnecting") }
+func (panicUI) logActivity(string)    { panic("logActivity") }
+func (panicUI) installing()           { panic("installing") }
+func (panicUI) starting()             { panic("starting") }
+func (panicUI) failed(string, string) { panic("failed") }
+func (panicUI) close()                { panic("close") }
 
 func TestProgressCurve(t *testing.T) {
 	if progressAt(stepWaiting, time.Hour) != 0.1 || progressAt(stepStarting, 0) != 1 {
@@ -215,5 +217,29 @@ func TestPanickingWindowStillAllowsTheChecksumAndNotClosedPaths(t *testing.T) {
 	}
 	if r := readResult(t, pl); r.Outcome != "not_closed" {
 		t.Fatalf("result %+v", r)
+	}
+}
+
+func TestFailureShowsWhereToLookWithItsCode(t *testing.T) {
+	var pl updatePlan
+	pl.Texts.FailedNext = "Kasboek opens again (code {{code}})."
+	at := time.Now()
+	m := uiModel{}.to(stepInstalling, "i", at).to(stepFailed, "failed", at.Add(time.Second)).withCode("UPD-024")
+	if v := m.viewAt(at.Add(2*time.Second), pl); v.detail != "Kasboek opens again (code UPD-024)." || v.text != "failed" {
+		t.Fatalf("%+v", v)
+	}
+	// Without a code (an outcome the plan has none for) there is no last line; nor while nothing failed.
+	if v := (uiModel{}.to(stepFailed, "failed", at)).viewAt(at, pl); v.detail != "" {
+		t.Fatalf("%+v", v)
+	}
+	if v := (uiModel{}.to(stepWaiting, "w", at)).withCode("UPD-024").viewAt(at, pl); v.detail != "" {
+		t.Fatalf("%+v", v)
+	}
+	// The English text is used when the plan has none, and a failure is on screen longer than 5 seconds.
+	if got := (updatePlan{}).failedNext("UPD-018"); !strings.Contains(got, "UPD-018") || strings.Contains(got, "{{") {
+		t.Fatal(got)
+	}
+	if failedShown <= 5*time.Second {
+		t.Fatal(failedShown)
 	}
 }

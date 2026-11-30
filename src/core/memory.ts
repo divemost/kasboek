@@ -8,12 +8,12 @@ import type { Db } from './database'
 import { AppError } from './errors'
 import { getSettings, updateSettings } from './settings'
 import { maskPrivate } from '@shared/iban'
+import { MEMORY_LIMIT, MEMORY_MAX_LENGTH } from '@shared/memory'
 import { SENSITIVE_MESSAGE, looksSensitive } from '@shared/sensitive'
 
 export { looksSensitive }
 
-export const MEMORY_LIMIT = 50
-export const MEMORY_MAX_LENGTH = 300
+export { MEMORY_LIMIT, MEMORY_MAX_LENGTH }
 
 interface MemoryRow {
   id: number
