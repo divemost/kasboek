@@ -1666,13 +1666,14 @@
     "update_install_checksum": "Le fichier de mise à jour pour {{version}} ne correspondait pas à sa somme de contrôle et n’a pas été installé. Réessayez, ou téléchargez le programme d’installation depuis la page des versions.",
     "update_reboot": "La mise à jour vers {{version}} nécessite de redémarrer Windows pour se terminer.",
     "update_msi_failed": "La mise à jour vers {{version}} n’a pas pu être installée (code Windows Installer {{exitCode}}). Réessayez, ou téléchargez le programme d’installation depuis la page des versions. Le dossier du journal contient des détails.",
-    "update_msi_timeout": "Windows Installer a pris trop de temps, donc la mise à jour vers {{version}} a été arrêtée. Réessayez, ou téléchargez le programme d’installation depuis la page des versions. Le dossier du journal contient des détails.",
+    "update_msi_timeout": "Windows Installer a pris trop de temps, donc la mise à jour vers {{version}} a été arrêtée. Vérifiez d’abord si elle est déjà terminée : la version s’affiche dans Réglages → À propos. Sinon, réessayez, ou téléchargez le programme d’installation depuis la page des versions. Le dossier du journal contient des détails.",
     "update_no_result": "La mise à jour vers {{version}} n’a laissé aucun résultat et ne s’est probablement pas terminée. Réessayez, ou téléchargez le programme d’installation depuis la page des versions. Le dossier du journal contient des détails.",
     "update_version_unchanged": "La mise à jour vers {{version}} a indiqué qu’elle avait réussi, mais l’ancienne version fonctionne encore. Réessayez, ou téléchargez le programme d’installation depuis la page des versions. Le dossier du journal contient des détails.",
     "update_check_failed": "La recherche de mises à jour n’a pas pu joindre GitHub. Vérifiez votre connexion Internet et réessayez plus tard.",
     "update_download_stopped": "Le téléchargement s’est arrêté. Vérifiez votre connexion Internet et réessayez.",
     "update_download_status": "Le téléchargement a échoué (le serveur a répondu {{status}}). Réessayez plus tard, ou téléchargez le fichier depuis la page des versions.",
-    "update_download_checksum": "Le fichier téléchargé ne correspondait pas à sa somme de contrôle et a été supprimé. Réessayez."
+    "update_download_checksum": "Le fichier téléchargé ne correspondait pas à sa somme de contrôle et a été supprimé. Réessayez.",
+    "backup_write_failed": "La sauvegarde n’a pas pu être écrite. Vérifiez que le dossier de sauvegarde est accessible et qu’il reste de l’espace libre, puis réessayez."
   },
   "insights": {
     "title": "Suggestions",

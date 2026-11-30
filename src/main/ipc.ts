@@ -181,9 +181,10 @@ const pdfRead = createReadSlot()
 const kasboekFilter = (): Electron.FileFilter[] => [{ name: nativeText().dialog.exportFiles, extensions: [TRANSFER_EXTENSION] }]
 
 function notifyBackup(p: Promise<string | null>): void {
-  p.then((file) => file && session.broadcast({ type: 'backup.completed', file })).catch((err: unknown) =>
+  p.then((file) => file && session.broadcast({ type: 'backup.completed', file })).catch((err: unknown) => {
+    logEvent({ lvl: 'warn', area: 'backup', code: errorCodeOf(err), op: 'backup.run', err })
     session.broadcast({ type: 'backup.failed', code: errorCodeOf(err) })
-  )
+  })
 }
 
 /** Operations that need the desktop (dialogs, keychain, files). None are offered to an assistant. */

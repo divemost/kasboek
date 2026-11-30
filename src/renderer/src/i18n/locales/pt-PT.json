@@ -1666,13 +1666,14 @@
     "update_install_checksum": "O ficheiro de atualização da {{version}} não coincidia com a sua soma de verificação e não foi instalado. Tente novamente ou descarregue o instalador na página de versões.",
     "update_reboot": "A atualização para {{version}} precisa que o Windows reinicie para ficar concluída.",
     "update_msi_failed": "Não foi possível instalar a atualização para {{version}} (código do Windows Installer {{exitCode}}). Tente novamente ou descarregue o instalador na página de versões. A pasta do registo tem mais detalhes.",
-    "update_msi_timeout": "O Windows Installer demorou demasiado, por isso a atualização para {{version}} foi interrompida. Tente novamente ou descarregue o instalador na página de versões. A pasta do registo tem mais detalhes.",
+    "update_msi_timeout": "O Windows Installer demorou demasiado, por isso a atualização para {{version}} foi interrompida. Verifique primeiro se já terminou: a versão aparece em Definições → Sobre. Se não, tente novamente ou descarregue o instalador na página de versões. A pasta do registo tem mais detalhes.",
     "update_no_result": "A atualização para {{version}} não deixou nenhum resultado e provavelmente não terminou. Tente novamente ou descarregue o instalador na página de versões. A pasta do registo tem mais detalhes.",
     "update_version_unchanged": "A atualização para {{version}} indicou sucesso, mas a versão antiga continua a funcionar. Tente novamente ou descarregue o instalador na página de versões. A pasta do registo tem mais detalhes.",
     "update_check_failed": "Ao procurar atualizações, não foi possível contactar o GitHub. Verifique a sua ligação à internet e tente novamente mais tarde.",
     "update_download_stopped": "A descarga parou. Verifique a sua ligação à internet e tente novamente.",
     "update_download_status": "A descarga falhou (o servidor respondeu {{status}}). Tente novamente mais tarde ou descarregue o ficheiro na página de versões.",
-    "update_download_checksum": "O ficheiro descarregado não coincidia com a sua soma de verificação e foi eliminado. Tente novamente."
+    "update_download_checksum": "O ficheiro descarregado não coincidia com a sua soma de verificação e foi eliminado. Tente novamente.",
+    "backup_write_failed": "Não foi possível escrever a cópia de segurança. Verifique se a pasta de cópias de segurança está acessível e tem espaço livre e tente novamente."
   },
   "insights": {
     "title": "Sugestões",

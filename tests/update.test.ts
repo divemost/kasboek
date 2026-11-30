@@ -172,25 +172,24 @@ describe('after a restart', () => {
 })
 
 describe('per-machine installs', () => {
-  const local = 'C:\\Users\\Jérôme Dupont\\AppData\\Local'
   const programFiles = ['C:\\Program Files', 'C:\\Program Files (x86)', undefined]
 
-  it('is not one when Kasboek runs from the person’s own folder', () => {
-    expect(isPerMachineInstall(`${local}\\Programs\\Kasboek\\Kasboek.exe`, local, programFiles)).toBe(false)
-    expect(isPerMachineInstall(`${local.toLowerCase()}\\Programs\\Kasboek\\Kasboek.exe`, local, programFiles)).toBe(false)
+  it('is one under Program Files, in either spelling, with any case or separators', () => {
+    expect(isPerMachineInstall('C:\\Program Files\\Kasboek\\Kasboek.exe', programFiles)).toBe(true)
+    expect(isPerMachineInstall('c:\\program files (x86)\\Kasboek\\Kasboek.exe', programFiles)).toBe(true)
+    expect(isPerMachineInstall('C:/Program Files/Kasboek/Kasboek.exe', programFiles)).toBe(true)
+    expect(isPerMachineInstall('C:\\Program Files\\..\\Users\\x\\Kasboek.exe', programFiles)).toBe(false)
   })
 
-  it('is one under Program Files, in either spelling, and anywhere outside the person’s folder', () => {
-    expect(isPerMachineInstall('C:\\Program Files\\Kasboek\\Kasboek.exe', local, programFiles)).toBe(true)
-    expect(isPerMachineInstall('c:\\program files (x86)\\Kasboek\\Kasboek.exe', local, programFiles)).toBe(true)
-    expect(isPerMachineInstall('D:\\Apps\\Kasboek\\Kasboek.exe', local, programFiles)).toBe(true)
+  it('allows every other folder: the person’s own, another drive, a portable copy', () => {
+    expect(isPerMachineInstall('C:\\Users\\Jérôme Dupont\\AppData\\Local\\Programs\\Kasboek\\Kasboek.exe', programFiles)).toBe(false)
+    expect(isPerMachineInstall('D:\\Apps\\Kasboek\\Kasboek.exe', programFiles)).toBe(false)
     // A folder that only starts with the same letters is not inside it.
-    expect(isPerMachineInstall(`${local}Low\\Kasboek\\Kasboek.exe`, local, programFiles)).toBe(true)
+    expect(isPerMachineInstall('C:\\Program Files Portable\\Kasboek.exe', programFiles)).toBe(false)
   })
 
-  it('judges by Program Files alone when the person’s folder is not known', () => {
-    expect(isPerMachineInstall('D:\\Apps\\Kasboek\\Kasboek.exe', undefined, programFiles)).toBe(false)
-    expect(isPerMachineInstall('C:\\Program Files\\Kasboek\\Kasboek.exe', undefined, programFiles)).toBe(true)
+  it('allows everything when Windows names no Program Files folder', () => {
+    expect(isPerMachineInstall('C:\\Program Files\\Kasboek\\Kasboek.exe', [undefined, ''])).toBe(false)
   })
 })
 

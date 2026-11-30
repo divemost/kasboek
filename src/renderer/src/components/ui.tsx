@@ -2,7 +2,7 @@ import { createPortal } from 'react-dom'
 import { Eye, EyeOff, X } from 'lucide-react'
 import { createContext, useContext, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { useTranslation } from 'react-i18next'
-import { closeAction, tabWrap, type CloseSource } from '@shared/modal-close'
+import { closeAction, focusIsLost, modalStack, tabWrap, type CloseSource } from '@shared/modal-close'
 import { codeIn } from '@shared/error-codes'
 import { fallbackFocus, openReport } from '../lib/report'
 import { revealedAfter, type RevealEvent } from '@shared/password-reveal'
@@ -340,7 +340,10 @@ export function Modal({
     if (dialog && !dialog.contains(document.activeElement)) (focusablesIn(bodyRef.current)[0] ?? dialog).focus()
     return () => {
       // The control that opened it, or when that is gone (a toast's button) the place focus was before.
-      const back = opener.current?.isConnected ? opener.current : fallbackFocus()
+      // Only when focus is lost (on the page's top) or still in this dialog: focus the person put elsewhere stays.
+      const active = document.activeElement
+      const lost = focusIsLost(active, document.body, !!dialog?.contains(active))
+      const back = opener.current?.isConnected ? opener.current : lost ? fallbackFocus() : null
       back?.focus()
     }
   }, [open])
@@ -368,7 +371,7 @@ export function Modal({
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent): void => {
-      if (e.key !== 'Escape' || openModals[openModals.length - 1] !== self.current) return
+      if (e.key !== 'Escape' || !modalStack.answersEscape(openModals, self.current)) return
       if (asking) setAsking(false)
       else requestRef.current('escape')
     }
@@ -382,8 +385,8 @@ export function Modal({
   useEffect(() => {
     if (!open) return
     const me = self.current
-    openModals.push(me)
-    return () => void openModals.splice(openModals.indexOf(me), 1)
+    modalStack.open(openModals, me)
+    return () => modalStack.close(openModals, me)
   }, [open])
   if (!open) return null
   // On document.body: a modal opened from the title bar (the update button) would otherwise sit inside

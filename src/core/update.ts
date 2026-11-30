@@ -185,13 +185,13 @@ export function failedUpdateMessage(pendingVersion: string, current: string, res
 }
 
 /**
- * A per-machine install (Program Files, or anywhere but the person's own folder) can't be updated by
- * Kasboek: the installer needs administrator rights, which the silent update doesn't ask for. Paths
- * are Windows paths; `localAppData` is %LOCALAPPDATA% and `programFiles` the Program Files folders.
+ * A per-machine install (under Program Files) can't be updated by Kasboek: the installer needs
+ * administrator rights, which the silent update doesn't ask for. Any other folder is allowed. Paths
+ * are Windows paths (case and separators don't matter); `programFiles` are %ProgramFiles%,
+ * %ProgramFiles(x86)% and %ProgramW6432%.
  */
-export function isPerMachineInstall(exe: string, localAppData: string | undefined, programFiles: (string | undefined)[]): boolean {
-  if (programFiles.some((dir) => dir && insideFolder(dir, exe, 'win32'))) return true
-  return !!localAppData && !insideFolder(localAppData, exe, 'win32')
+export function isPerMachineInstall(exe: string, programFiles: (string | undefined)[]): boolean {
+  return programFiles.some((dir) => !!dir && insideFolder(dir, exe, 'win32'))
 }
 
 /**

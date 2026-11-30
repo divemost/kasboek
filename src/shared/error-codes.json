@@ -53,6 +53,7 @@
   "backup.folder_missing": "BAK-001",
   "backup.no_folder": "BAK-002",
   "backup.not_found": "BAK-003",
+  "backup.write_failed": "BAK-004",
   "balance.future": "BAL-001",
   "balance.investment": "BAL-002",
   "budgets.not_expense": "BUD-001",

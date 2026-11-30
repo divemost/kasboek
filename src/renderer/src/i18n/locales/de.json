@@ -1665,13 +1665,14 @@
     "update_install_checksum": "Die Update-Datei für {{version}} stimmte nicht mit ihrer Prüfsumme überein und wurde nicht installiert. Versuche es noch einmal oder lade das Installationsprogramm von der Releases-Seite herunter.",
     "update_reboot": "Für das Update auf {{version}} muss Windows neu gestartet werden, damit es abgeschlossen wird.",
     "update_msi_failed": "Das Update auf {{version}} konnte nicht installiert werden (Windows-Installer-Code {{exitCode}}). Versuche es noch einmal oder lade das Installationsprogramm von der Releases-Seite herunter. Details stehen im Protokollordner.",
-    "update_msi_timeout": "Der Windows Installer hat zu lange gebraucht, deshalb wurde das Update auf {{version}} gestoppt. Versuche es noch einmal oder lade das Installationsprogramm von der Releases-Seite herunter. Details stehen im Protokollordner.",
+    "update_msi_timeout": "Der Windows Installer hat zu lange gebraucht, deshalb wurde das Update auf {{version}} gestoppt. Prüfe zuerst, ob es schon fertig ist: Die Version steht unter Einstellungen → Über. Wenn nicht, versuche es noch einmal oder lade das Installationsprogramm von der Releases-Seite herunter. Details stehen im Protokollordner.",
     "update_no_result": "Das Update auf {{version}} hat kein Ergebnis hinterlassen und wurde wahrscheinlich nicht abgeschlossen. Versuche es noch einmal oder lade das Installationsprogramm von der Releases-Seite herunter. Details stehen im Protokollordner.",
     "update_version_unchanged": "Das Update auf {{version}} meldete Erfolg, aber die alte Version läuft noch. Versuche es noch einmal oder lade das Installationsprogramm von der Releases-Seite herunter. Details stehen im Protokollordner.",
     "update_check_failed": "Bei der Suche nach Updates war GitHub nicht erreichbar. Prüfe deine Internetverbindung und versuche es später noch einmal.",
     "update_download_stopped": "Der Download wurde unterbrochen. Prüfe deine Internetverbindung und versuche es noch einmal.",
     "update_download_status": "Der Download ist fehlgeschlagen (der Server antwortete {{status}}). Versuche es später noch einmal oder lade die Datei von der Releases-Seite herunter.",
-    "update_download_checksum": "Die heruntergeladene Datei stimmte nicht mit ihrer Prüfsumme überein und wurde gelöscht. Versuche es noch einmal."
+    "update_download_checksum": "Die heruntergeladene Datei stimmte nicht mit ihrer Prüfsumme überein und wurde gelöscht. Versuche es noch einmal.",
+    "backup_write_failed": "Das Backup konnte nicht geschrieben werden. Prüfe, ob der Backup-Ordner erreichbar ist und genug freien Platz hat, und versuche es noch einmal."
   },
   "insights": {
     "title": "Vorschläge",

@@ -1665,13 +1665,14 @@
     "update_install_checksum": "Het updatebestand voor {{version}} kwam niet overeen met de controlesom en is niet geïnstalleerd. Probeer het opnieuw, of download het installatieprogramma van de releasepagina.",
     "update_reboot": "Voor de update naar {{version}} moet Windows opnieuw opstarten voordat die klaar is.",
     "update_msi_failed": "De update naar {{version}} kon niet worden geïnstalleerd (Windows Installer-code {{exitCode}}). Probeer het opnieuw, of download het installatieprogramma van de releasepagina. In de logmap staan details.",
-    "update_msi_timeout": "Windows Installer deed er te lang over, dus de update naar {{version}} is gestopt. Probeer het opnieuw, of download het installatieprogramma van de releasepagina. In de logmap staan details.",
+    "update_msi_timeout": "Windows Installer deed er te lang over, dus de update naar {{version}} is gestopt. Controleer eerst of de update al klaar is: de versie staat bij Instellingen → Over. Zo niet, probeer het opnieuw of download het installatieprogramma van de releasepagina. In de logmap staan details.",
     "update_no_result": "De update naar {{version}} heeft geen resultaat achtergelaten en is waarschijnlijk niet afgerond. Probeer het opnieuw, of download het installatieprogramma van de releasepagina. In de logmap staan details.",
     "update_version_unchanged": "De update naar {{version}} meldde dat het gelukt was, maar de oude versie draait nog. Probeer het opnieuw, of download het installatieprogramma van de releasepagina. In de logmap staan details.",
     "update_check_failed": "Bij het zoeken naar updates kon GitHub niet worden bereikt. Controleer je internetverbinding en probeer het later opnieuw.",
     "update_download_stopped": "Het downloaden is gestopt. Controleer je internetverbinding en probeer het opnieuw.",
     "update_download_status": "Het downloaden is mislukt (de server antwoordde {{status}}). Probeer het later opnieuw, of download het bestand van de releasepagina.",
-    "update_download_checksum": "Het gedownloade bestand kwam niet overeen met de controlesom en is verwijderd. Probeer het opnieuw."
+    "update_download_checksum": "Het gedownloade bestand kwam niet overeen met de controlesom en is verwijderd. Probeer het opnieuw.",
+    "backup_write_failed": "De back-up kon niet worden geschreven. Controleer of de back-upmap bereikbaar is en vrije ruimte heeft, en probeer het opnieuw."
   },
   "insights": {
     "title": "Suggesties",

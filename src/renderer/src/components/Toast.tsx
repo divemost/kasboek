@@ -1,6 +1,7 @@
 import { CheckCircle2, AlertCircle } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { codeIn } from '@shared/error-codes'
+import { addToast, reportableCode, toastStays, type ToastTone } from '@shared/toast-list'
 import i18n from '../i18n'
 import { X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -8,7 +9,7 @@ import { fallbackFocus, openReport, rememberFocusBeforeToast } from '../lib/repo
 import { modalIsOpen } from './ui'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 
-type Tone = 'success' | 'error'
+type Tone = ToastTone
 /** A button in the toast, e.g. "Show". */
 export interface ToastAction {
   label: string
@@ -23,8 +24,7 @@ interface Toast {
 
 const Ctx = createContext<(message: string, tone?: Tone, action?: ToastAction) => void>(() => {})
 
-/** An error with a button stays until it is closed: there may not be time to reach the button. */
-const stays = (t: Toast): boolean => t.tone === 'error' && !!t.action
+const stays = toastStays
 const lifetime = (t: Toast): number => (t.tone === 'error' || t.action ? 7000 : 3500)
 
 /** One toast. Its time starts over whenever the pointer or keyboard focus leaves it, and stands still while either is on it. */
@@ -88,9 +88,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     if (document.activeElement !== document.body) rememberFocusBeforeToast(document.activeElement)
     // An error with a code in it offers to report it, unless the toast has an action of its own.
     // Not while a dialog is open: its focus trap would keep the button out of reach.
-    const code = tone === 'error' && !action && !modalIsOpen() ? codeIn(message) : null
+    const code = reportableCode(tone, !!action, modalIsOpen(), codeIn(message))
     const own = code ? { label: i18n.t('report.action'), onClick: () => openReport(code) } : action
-    setToasts((t) => [...t, { id, tone, message, action: own }])
+    setToasts((all) => addToast(all, { id, tone, message, action: own }))
   }, [])
   return (
     <Ctx.Provider value={push}>
