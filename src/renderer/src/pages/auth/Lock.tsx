@@ -121,12 +121,12 @@ export function Lock() {
           >
             {!device && (
               <Field label={t('auth.password')}>
-                {(id) => <PasswordInput id={id} autoFocus autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
+                {(id) => <PasswordInput id={id} autoFocus autoComplete="current-password" aria-invalid={error ? true : undefined} aria-describedby={error ? 'unlock-error' : undefined} value={password} onChange={(e) => setPassword(e.target.value)} />}
               </Field>
             )}
             {needCode && (
               <>
-                <Field label={t('auth.code')} hint={t('auth.codeHint')}>{(id) => <CodeInput id={id} value={code} onChange={setCode} autoFocus={device} />}</Field>
+                <Field label={t('auth.code')} hint={t('auth.codeHint')}>{(id) => <CodeInput id={id} value={code} onChange={setCode} autoFocus={device} errorId={error ? 'unlock-error' : undefined} />}</Field>
                 <button type="button" className="-mt-2 self-start text-[13px] text-muted underline hover:text-text" onClick={() => openRecovery()}>
                   {t('auth.codeLost')}
                 </button>
@@ -137,7 +137,7 @@ export function Lock() {
               </>
             )}
             {status.twoFactor && status.rememberedUntil && <p className="text-xs text-muted">{t('auth.rememberedNote', { date: formatDate(status.rememberedUntil, fmt) })}</p>}
-            {error && <p className="text-[13px] text-negative" role="alert">{error}</p>}
+            {error && <FormError id="unlock-error">{error}</FormError>}
             {status.throttleSeconds > 0 && !error && <p className="text-[13px] text-warning">{t('auth.throttled', { s: status.throttleSeconds })}</p>}
             <Button
               type="submit"
@@ -169,9 +169,9 @@ export function Lock() {
             }}
           >
             <Field label={t('auth.recoveryKey')}>
-              {(id) => <Input id={id} autoFocus value={recoveryKey} onChange={(e) => setRecoveryKey(e.target.value)} placeholder="XXXX-XXXX-XXXX-…" className="num font-mono" />}
+              {(id) => <Input id={id} autoFocus aria-invalid={error ? true : undefined} aria-describedby={error ? 'recovery-error' : undefined} value={recoveryKey} onChange={(e) => setRecoveryKey(e.target.value)} placeholder="XXXX-XXXX-XXXX-…" className="num font-mono" />}
             </Field>
-            {error && <FormError>{error}</FormError>}
+            {error && <FormError id="recovery-error">{error}</FormError>}
             <div className="flex justify-end gap-2">
               <Button onClick={() => setView('unlock')}>{t('auth.back')}</Button>
               <Button type="submit" variant="primary" disabled={busy || recoveryKey.length < 32}>

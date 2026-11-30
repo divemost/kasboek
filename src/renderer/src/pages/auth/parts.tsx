@@ -74,13 +74,15 @@ export function PasswordFields({ value, onChange, autoFocus }: { value: { a: str
 
 export const passwordsOk = (v: { a: string; b: string }): boolean => checkPassword(v.a).ok && v.a === v.b
 
-export function CodeInput({ value, onChange, autoFocus, id }: { value: string; onChange: (v: string) => void; autoFocus?: boolean; id?: string }) {
+export function CodeInput({ value, onChange, autoFocus, id, errorId }: { value: string; onChange: (v: string) => void; autoFocus?: boolean; id?: string; /** The id of the error shown for this field, if there is one. */ errorId?: string }) {
   return (
     <Input
       id={id}
       inputMode="numeric"
       autoComplete="one-time-code"
       autoFocus={autoFocus}
+      aria-invalid={errorId ? true : undefined}
+      aria-describedby={errorId}
       className="num text-center text-lg tracking-[0.4em]"
       value={value}
       onChange={(e) => onChange(cleanCode(e.target.value))}

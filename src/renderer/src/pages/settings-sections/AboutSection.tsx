@@ -1,9 +1,12 @@
 import { useTranslation } from 'react-i18next'
+import { useToast } from '../../components/Toast'
+import { errText } from '../auth/parts'
 import { Button, Card, CardHeader, Switch } from '../../components/ui'
 import { call } from '../../lib/api'
 import { formatDateTime } from '../../lib/format'
 import { useSettings } from '../../lib/settings'
 import { useUpdate } from '../../components/Update'
+import { openReport } from '../../lib/report'
 import { startTour } from '../../components/Tour'
 import { Row } from './Row'
 
@@ -11,6 +14,7 @@ import { Row } from './Row'
 export function AboutSection() {
   const { t } = useTranslation()
   const { info } = useSettings()
+  const toast = useToast()
   return (
     <Card>
       <CardHeader title={t('settings.about')} />
@@ -21,6 +25,17 @@ export function AboutSection() {
         <span className="text-[13px] text-muted">GPL-3.0-only</span>
       </Row>
       <UpdateRow />
+      <Row label={t('settings.log')} hint={t('settings.logHint')}>
+        <Button size="sm" onClick={() => void call('log.openFolder').then((r) => r.ok || toast(t('settings.logFolderFailed'), 'error'), (e) => toast(errText(e), 'error'))}>
+          {t('settings.openLogFolder')}
+        </Button>
+        <Button size="sm" onClick={() => void call('log.save').then((r) => r.saved && toast(t('settings.logSaved')), (e) => toast(errText(e), 'error'))}>
+          {t('settings.saveLog')}
+        </Button>
+      </Row>
+      <Row label={t('settings.reportProblem')} hint={t('settings.reportProblemHint')}>
+        <Button size="sm" onClick={() => openReport()}>{t('settings.reportProblemButton')}</Button>
+      </Row>
       <Row label={t('tour.settingsLabel')} hint={t('tour.settingsHint')}>
         <Button size="sm" onClick={startTour}>{t('tour.show')}</Button>
       </Row>

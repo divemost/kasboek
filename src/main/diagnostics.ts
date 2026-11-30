@@ -17,6 +17,10 @@ export interface DiagnosticsInput {
 
 const FILES = ['account.json', 'account.json.tmp', 'account.json.bak', 'kasboek.db', 'Local State', 'prefs.json']
 const FOLDERS = ['safety-backups', 'erased']
+/** The names Kasboek itself gives to files in these places; any other name could be a person's own and is not shown. */
+const OWN_NAME = /^(?:account\.json\.damaged-\d+|before-[a-z]+-[\d_-]+(?: ?\(\d+\)|-\d+)?\.kasboek|\d{10,})$/
+const shown = (name: string): string => (OWN_NAME.test(name) ? name : '[other file]')
+
 /** Enough to see what is there, not a listing of everything. */
 const MAX_LISTED = 30
 
@@ -45,13 +49,13 @@ export function buildDiagnostics(i: DiagnosticsInput): string {
     '',
     'Data folder (names, sizes and dates only):'
   ]
-  const damaged = names(i.dataDir).filter((n) => n.startsWith('account.json.damaged-'))
+  const damaged = names(i.dataDir).filter((n) => OWN_NAME.test(n))
   for (const name of [...FILES, ...damaged]) lines.push(`  ${name}: ${describe(join(i.dataDir, name))}`)
   for (const folder of FOLDERS) {
     const dir = join(i.dataDir, folder)
     lines.push(`  ${folder}/: ${describe(dir)}`)
     const children = names(dir)
-    for (const child of children.slice(0, MAX_LISTED)) lines.push(`    ${child}: ${describe(join(dir, child))}`)
+    for (const child of children.slice(0, MAX_LISTED)) lines.push(`    ${shown(child)}: ${describe(join(dir, child))}`)
     if (children.length > MAX_LISTED) lines.push(`    … and ${children.length - MAX_LISTED} more`)
   }
   return lines.join('\n')

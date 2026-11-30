@@ -1,6 +1,12 @@
 import { CheckCircle2, AlertCircle } from 'lucide-react'
 import { createPortal } from 'react-dom'
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { codeIn } from '@shared/error-codes'
+import i18n from '../i18n'
+import { X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { fallbackFocus, openReport, rememberFocusBeforeToast } from '../lib/report'
+import { modalIsOpen } from './ui'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 
 type Tone = 'success' | 'error'
 /** A button in the toast, e.g. "Show". */
@@ -17,18 +23,23 @@ interface Toast {
 
 const Ctx = createContext<(message: string, tone?: Tone, action?: ToastAction) => void>(() => {})
 
+/** An error with a button stays until it is closed: there may not be time to reach the button. */
+const stays = (t: Toast): boolean => t.tone === 'error' && !!t.action
 const lifetime = (t: Toast): number => (t.tone === 'error' || t.action ? 7000 : 3500)
 
 /** One toast. Its time starts over whenever the pointer or keyboard focus leaves it, and stands still while either is on it. */
 function ToastItem({ toast, onClose }: { toast: Toast; onClose: () => void }) {
+  const { t } = useTranslation()
   const [held, setHeld] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (held) return
+    if (held || stays(toast)) return
     const timer = setTimeout(onClose, lifetime(toast))
     return () => clearTimeout(timer)
   }, [held]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div
+      ref={box}
       role={toast.tone === 'error' ? 'alert' : undefined}
       onMouseEnter={() => setHeld(true)}
       onMouseLeave={() => setHeld(false)}
@@ -54,6 +65,17 @@ function ToastItem({ toast, onClose }: { toast: Toast; onClose: () => void }) {
           {toast.action.label}
         </button>
       )}
+      {stays(toast) && (
+        <button type="button" aria-label={t('modal.close')} className="rounded-md p-0.5 text-muted hover:text-text"
+          onClick={() => {
+            // Focus must not fall to the page's top when the toast it is on disappears.
+            if (box.current?.contains(document.activeElement)) fallbackFocus()?.focus()
+            onClose()
+          }}
+        >
+          <X size={14} />
+        </button>
+      )}
     </div>
   )
 }
@@ -62,17 +84,31 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([])
   const push = useCallback((message: string, tone: Tone = 'success', action?: ToastAction) => {
     const id = Date.now() + Math.random()
-    setToasts((t) => [...t, { id, tone, message, action }])
+    // Where focus is now: a dialog opened from this toast gives it back there.
+    if (document.activeElement !== document.body) rememberFocusBeforeToast(document.activeElement)
+    // An error with a code in it offers to report it, unless the toast has an action of its own.
+    // Not while a dialog is open: its focus trap would keep the button out of reach.
+    const code = tone === 'error' && !action && !modalIsOpen() ? codeIn(message) : null
+    const own = code ? { label: i18n.t('report.action'), onClick: () => openReport(code) } : action
+    setToasts((t) => [...t, { id, tone, message, action: own }])
   }, [])
   return (
     <Ctx.Provider value={push}>
       {children}
       {/* On document.body and above the dialogs (z-50, the tour z-60), so an error raised inside a dialog is not hidden behind its backdrop. */}
       {createPortal(
-        <div className="pointer-events-none fixed right-5 bottom-5 z-[70] flex flex-col gap-2" aria-live="polite">
-          {toasts.map((t) => (
-            <ToastItem key={t.id} toast={t} onClose={() => setToasts((all) => all.filter((x) => x.id !== t.id))} />
-          ))}
+        <div className="pointer-events-none fixed right-5 bottom-5 z-[70] flex flex-col gap-2">
+          {/* Always there, so a message put into it is read out; errors are alerts of their own, outside it. */}
+          <div role="status" aria-live="polite" className="flex flex-col gap-2">
+            {toasts.filter((t) => t.tone !== 'error').map((t) => (
+              <ToastItem key={t.id} toast={t} onClose={() => setToasts((all) => all.filter((x) => x.id !== t.id))} />
+            ))}
+          </div>
+          <div className="flex flex-col gap-2">
+            {toasts.filter((t) => t.tone === 'error').map((t) => (
+              <ToastItem key={t.id} toast={t} onClose={() => setToasts((all) => all.filter((x) => x.id !== t.id))} />
+            ))}
+          </div>
         </div>,
         document.body
       )}

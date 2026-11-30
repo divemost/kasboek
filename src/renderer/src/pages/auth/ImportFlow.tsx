@@ -169,12 +169,12 @@ export function ImportFlow({
       </div>
       {useRecovery ? (
         <Field label={t('auth.recoveryKey')}>
-          {(id) => <Input id={id} autoFocus value={recoveryKey} onChange={(e) => setRecoveryKey(e.target.value)} placeholder="XXXX-XXXX-XXXX-…" className="num font-mono" />}
+          {(id) => <Input id={id} autoFocus aria-invalid={error ? true : undefined} aria-describedby={error ? 'import-error' : undefined} value={recoveryKey} onChange={(e) => setRecoveryKey(e.target.value)} placeholder="XXXX-XXXX-XXXX-…" className="num font-mono" />}
         </Field>
       ) : (
         <>
-          <Field label={t('auth.password')}>{(id) => <PasswordInput id={id} autoFocus value={password} onChange={(e) => setPassword(e.target.value)} />}</Field>
-          {needsCode && <Field label={t('auth.code')} hint={t('auth.codeHintImport')}>{(id) => <CodeInput id={id} value={code} onChange={setCode} />}</Field>}
+          <Field label={t('auth.password')}>{(id) => <PasswordInput id={id} autoFocus aria-invalid={error ? true : undefined} aria-describedby={error ? 'import-error' : undefined} value={password} onChange={(e) => setPassword(e.target.value)} />}</Field>
+          {needsCode && <Field label={t('auth.code')} hint={t('auth.codeHintImport')}>{(id) => <CodeInput id={id} value={code} onChange={setCode} errorId={error ? 'import-error' : undefined} />}</Field>}
         </>
       )}
       {picked.hasPassword && (
@@ -189,7 +189,7 @@ export function ImportFlow({
         </div>
       )}
       {replacing && <p className="rounded-lg bg-warning-soft px-3 py-2 text-[13px] text-warning">{t('transfer.replaceWarning')}</p>}
-      {error && <FormError>{error}</FormError>}
+      {error && <FormError id="import-error">{error}</FormError>}
       <div className="flex justify-end gap-2">
         <Button onClick={cancel}>{t('settings.cancel')}</Button>
         <Button type="submit" variant="primary" busy={busy} disabled={!ready}>

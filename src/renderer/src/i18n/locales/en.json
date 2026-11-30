@@ -619,7 +619,16 @@
         "flag": "Kasboek now draws without the graphics card: it was started with --disable-gpu."
       }
     },
-    "insightsHintLocal": "Tips found from your own data, on this computer. Nothing is sent anywhere."
+    "insightsHintLocal": "Tips found from your own data, on this computer. Nothing is sent anywhere.",
+    "log": "Log",
+    "logHint": "What happened recently on this computer, with personal details taken out. Nothing is sent anywhere.",
+    "openLogFolder": "Open log folder",
+    "saveLog": "Save log…",
+    "logSaved": "Log saved.",
+    "logFolderFailed": "Couldn’t open the log folder.",
+    "reportProblem": "Report a problem",
+    "reportProblemHint": "See exactly what a report contains. You choose whether to save it or report it on GitHub.",
+    "reportProblemButton": "Create report…"
   },
   "auth": {
     "welcome": "Welcome to Kasboek",
@@ -1738,5 +1747,22 @@
     },
     "pastMonthNote": "Tips about fixed costs and balances are shown for the current month.",
     "runningOther": "{{ai}} is writing tips for {{month}}. Wait until it is done, or stop it there."
+  },
+  "report": {
+    "title": "Problem report",
+    "intro": "This is everything the report contains. Nothing is sent by itself.",
+    "public": "Reports on GitHub are public. The report contains no amounts, account numbers or names.",
+    "what": "What happened? (optional)",
+    "contents": "Contents of the report",
+    "save": "Save report…",
+    "copy": "Copy",
+    "github": "Report on GitHub",
+    "action": "Report",
+    "saved": "Report saved. Attach it to your report on GitHub.",
+    "copied": "Report copied.",
+    "copyFailed": "Couldn’t copy the report.",
+    "openFailed": "Couldn’t open the browser.",
+    "whatWarning": "Don’t type names, account numbers or passwords.",
+    "reportThis": "Report this problem"
   }
 }
