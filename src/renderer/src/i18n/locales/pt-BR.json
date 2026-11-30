@@ -158,7 +158,16 @@
       "nowOff": {
         "failed": "O Kasboek desenha agora sem a placa gráfica: ela não mostrou o Kasboek em um arranque anterior."
       }
-    }
+    },
+    "log": "Registro",
+    "logHint": "O que aconteceu recentemente neste computador, sem dados pessoais. Nada é enviado.",
+    "openLogFolder": "Abrir a pasta do registro",
+    "saveLog": "Salvar registro…",
+    "logSaved": "Registro salvo.",
+    "logFolderFailed": "Não foi possível abrir a pasta do registro.",
+    "reportProblem": "Relatar um problema",
+    "reportProblemHint": "Veja exatamente o que um relatório contém. Você escolhe se o salva ou o relata no GitHub.",
+    "reportProblemButton": "Criar relatório…"
   },
   "auth": {
     "welcome": "Boas-vindas ao Kasboek",
@@ -559,5 +568,14 @@
     "update_not_writable": "O aplicativo não consegue se substituir aqui. Baixe a nova versão na página de versões e substitua-a por conta própria.",
     "update_open": "A atualização foi baixada, mas não foi possível abri-la. Abra por conta própria o arquivo baixado ou baixe-o novamente.",
     "update_plan": "Não foi possível preparar a atualização, por isso não foi iniciada. Baixe a nova versão na página de versões e instale-a por conta própria."
+  },
+  "report": {
+    "public": "Os relatórios no GitHub são públicos. O relatório não contém valores, números de conta nem nomes.",
+    "save": "Salvar relatório…",
+    "github": "Relatar no GitHub",
+    "action": "Relatar",
+    "saved": "Relatório salvo. Anexe-o ao seu relatório no GitHub.",
+    "whatWarning": "Não digite nomes, números de conta nem senhas.",
+    "reportThis": "Relatar este problema"
   }
 }

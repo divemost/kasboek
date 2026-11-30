@@ -44,6 +44,8 @@ const id = z.number().int().positive()
 /** A bank's exchange cost on top of the reference rate, in percent; null clears it. */
 const fxCostPct = z.number().min(0).max(20).nullable()
 const cents = z.number().int().min(-1e12).max(1e12)
+/** What a problem report is about: the public code of an error (AREA-NNN) and what the person wrote. */
+const reportInput = z.object({ errorCode: z.string().regex(/^[A-Z]{2,4}-\d{3}$/).optional(), what: z.string().max(2000).optional() }).strict()
 const code = z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit code.')
 
 /** An AI provider: a built-in one or a custom one (custom-…). */
@@ -121,6 +123,18 @@ export const contract = {
   /** Backs up, then installs (Windows, AppImage: Kasboek closes and opens again) or opens the file. */
   'update.install': { input: empty, output: out<UpdateStatus>() },
   'update.openPage': { input: empty, output: out<{ ok: true }>() },
+
+  /* ----- Log and problem report (desktop only, not offered to the assistant; all work while locked) ----- */
+  /** Opens the folder with the log files in the file manager. Takes no path; the main process knows it. */
+  'log.openFolder': { input: empty, output: out<{ ok: boolean }>() },
+  /** Asks where to save one file with all log files, redacted. */
+  'log.save': { input: empty, output: out<{ saved: boolean }>() },
+  /** The text of the problem report; `errorCode` is the public code of the error (AREA-NNN) it is about. */
+  'report.build': { input: reportInput, output: out<{ text: string }>() },
+  /** Asks where to save the problem report. */
+  'report.save': { input: reportInput, output: out<{ saved: boolean }>() },
+  /** Opens the project's new-issue page in the browser, filled in with the short facts. The address is made in the main process. */
+  'report.openIssue': { input: reportInput, output: out<{ ok: boolean }>() },
 
   /* ----- Login ----- */
   'auth.status': { input: empty, output: out<AuthStatus>() },
@@ -743,6 +757,11 @@ export const PUBLIC_OPS: readonly OpName[] = [
   'auth.erase',
   'auth.showDataFolder',
   'auth.diagnostics',
+  'log.openFolder',
+  'log.save',
+  'report.build',
+  'report.save',
+  'report.openIssue',
   'auth.restoreErased',
   'transfer.pick',
   'transfer.import'

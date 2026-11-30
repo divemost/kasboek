@@ -620,7 +620,16 @@
         "flag": "Kasboek dessine maintenant sans la carte graphique : il a été lancé avec --disable-gpu."
       }
     },
-    "insightsHintLocal": "Des conseils tirés de vos propres données, sur cet ordinateur. Rien n’est envoyé."
+    "insightsHintLocal": "Des conseils tirés de vos propres données, sur cet ordinateur. Rien n’est envoyé.",
+    "log": "Journal",
+    "logHint": "Ce qui s’est passé récemment sur cet ordinateur, sans données personnelles. Rien n’est envoyé.",
+    "openLogFolder": "Ouvrir le dossier du journal",
+    "saveLog": "Enregistrer le journal…",
+    "logSaved": "Journal enregistré.",
+    "logFolderFailed": "Impossible d’ouvrir le dossier du journal.",
+    "reportProblem": "Signaler un problème",
+    "reportProblemHint": "Voyez exactement ce que contient un rapport. Vous choisissez de l’enregistrer ou de le signaler sur GitHub.",
+    "reportProblemButton": "Créer un rapport…"
   },
   "auth": {
     "welcome": "Bienvenue dans Kasboek",
@@ -1739,5 +1748,22 @@
     },
     "pastMonthNote": "Les conseils sur les charges fixes et les soldes sont affichés pour le mois en cours.",
     "runningOther": "{{ai}} rédige des conseils pour {{month}}. Attendez qu’il ait fini, ou arrêtez-le là-bas."
+  },
+  "report": {
+    "title": "Rapport de problème",
+    "intro": "Voici tout ce que contient le rapport. Rien n’est envoyé automatiquement.",
+    "public": "Les signalements sur GitHub sont publics. Le rapport ne contient ni montants, ni numéros de compte, ni noms.",
+    "what": "Que s’est-il passé ? (facultatif)",
+    "whatWarning": "Ne saisissez ni noms, ni numéros de compte, ni mots de passe.",
+    "contents": "Contenu du rapport",
+    "save": "Enregistrer le rapport…",
+    "copy": "Copier",
+    "github": "Signaler sur GitHub",
+    "action": "Signaler",
+    "saved": "Rapport enregistré. Joignez-le à votre signalement sur GitHub.",
+    "copied": "Rapport copié.",
+    "copyFailed": "Impossible de copier le rapport.",
+    "openFailed": "Impossible d’ouvrir le navigateur.",
+    "reportThis": "Signaler ce problème"
   }
 }

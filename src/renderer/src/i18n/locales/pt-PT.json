@@ -620,7 +620,16 @@
         "flag": "O Kasboek desenha agora sem a placa gráfica: foi iniciado com --disable-gpu."
       }
     },
-    "insightsHintLocal": "Dicas obtidas dos seus próprios dados, neste computador. Nada é enviado."
+    "insightsHintLocal": "Dicas obtidas dos seus próprios dados, neste computador. Nada é enviado.",
+    "log": "Registo",
+    "logHint": "O que aconteceu recentemente neste computador, sem dados pessoais. Nada é enviado.",
+    "openLogFolder": "Abrir a pasta do registo",
+    "saveLog": "Guardar registo…",
+    "logSaved": "Registo guardado.",
+    "logFolderFailed": "Não foi possível abrir a pasta do registo.",
+    "reportProblem": "Comunicar um problema",
+    "reportProblemHint": "Veja exatamente o que um relatório contém. Você escolhe se o guarda ou o comunica no GitHub.",
+    "reportProblemButton": "Criar relatório…"
   },
   "auth": {
     "welcome": "Bem-vindo ao Kasboek",
@@ -1739,5 +1748,22 @@
     },
     "pastMonthNote": "As dicas sobre custos fixos e saldos são mostradas para o mês atual.",
     "runningOther": "{{ai}} está a escrever dicas para {{month}}. Aguarde que termine, ou pare-o lá."
+  },
+  "report": {
+    "title": "Relatório de problema",
+    "intro": "Isto é tudo o que o relatório contém. Nada é enviado automaticamente.",
+    "public": "Os relatórios no GitHub são públicos. O relatório não contém montantes, números de conta nem nomes.",
+    "what": "O que aconteceu? (opcional)",
+    "whatWarning": "Não escreva nomes, números de conta nem palavras-passe.",
+    "contents": "Conteúdo do relatório",
+    "save": "Guardar relatório…",
+    "copy": "Copiar",
+    "github": "Comunicar no GitHub",
+    "action": "Comunicar",
+    "saved": "Relatório guardado. Anexe-o ao seu relatório no GitHub.",
+    "copied": "Relatório copiado.",
+    "copyFailed": "Não foi possível copiar o relatório.",
+    "openFailed": "Não foi possível abrir o navegador.",
+    "reportThis": "Comunicar este problema"
   }
 }

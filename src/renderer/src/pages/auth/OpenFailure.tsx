@@ -1,9 +1,10 @@
-import { FileLock2, FolderOpen, ClipboardCopy } from 'lucide-react'
+import { FileLock2, FolderOpen, ClipboardCopy, Flag } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { publicCode } from '@shared/error-codes'
 import { openFailureKind } from '@shared/open-failure'
 import { Button } from '../../components/ui'
+import { openReport } from '../../lib/report'
 import { AuthCard } from './AuthLayout'
 
 /**
@@ -56,6 +57,9 @@ export function OpenFailureView({
           {t('auth.open.copyInfo')}
         </Button>
       </div>
+      <Button className="mb-2 w-full" icon={<Flag size={14} />} onClick={() => openReport(publicCode(error.code))}>
+        {t('report.action')}
+      </Button>
       <button type="button" aria-expanded={more} className="mt-2 text-[13px] text-muted hover:text-text" onClick={onToggleMore}>
         {t('auth.open.moreOptions')}
       </button>

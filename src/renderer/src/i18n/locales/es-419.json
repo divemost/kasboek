@@ -73,7 +73,8 @@
     "negative": "Montos negativos",
     "graphics": {
       "hint": "Sin la tarjeta gráfica, Kasboek puede desplazarse con algo menos de fluidez, y se muestra bien en cualquier computadora. Un cambio se aplica tras reiniciar."
-    }
+    },
+    "logHint": "Lo que pasó hace poco en esta computadora, sin datos personales. No se envía nada."
   },
   "auth": {
     "welcomeBody": "Tu presupuesto se queda en esta computadora, cifrado. Primero, elige cómo lo desbloquearás.",

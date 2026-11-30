@@ -619,7 +619,16 @@
         "flag": "Kasboek zeichnet jetzt ohne Grafikkarte: Es wurde mit --disable-gpu gestartet."
       }
     },
-    "insightsHintLocal": "Tipps aus deinen eigenen Daten, auf diesem Computer. Es wird nichts gesendet."
+    "insightsHintLocal": "Tipps aus deinen eigenen Daten, auf diesem Computer. Es wird nichts gesendet.",
+    "log": "Protokoll",
+    "logHint": "Was zuletzt auf diesem Computer passiert ist, ohne persönliche Angaben. Es wird nichts gesendet.",
+    "openLogFolder": "Protokollordner öffnen",
+    "saveLog": "Protokoll speichern…",
+    "logSaved": "Protokoll gespeichert.",
+    "logFolderFailed": "Der Protokollordner konnte nicht geöffnet werden.",
+    "reportProblem": "Ein Problem melden",
+    "reportProblemHint": "Sieh genau, was ein Bericht enthält. Du entscheidest, ob du ihn speicherst oder auf GitHub meldest.",
+    "reportProblemButton": "Bericht erstellen…"
   },
   "auth": {
     "welcome": "Willkommen bei Kasboek",
@@ -1738,5 +1747,22 @@
     },
     "pastMonthNote": "Tipps zu Fixkosten und Kontoständen werden für den aktuellen Monat angezeigt.",
     "runningOther": "{{ai}} schreibt gerade Tipps für {{month}}. Warte, bis er fertig ist, oder stoppe ihn dort."
+  },
+  "report": {
+    "title": "Problembericht",
+    "intro": "Das ist alles, was der Bericht enthält. Es wird nichts von selbst gesendet.",
+    "public": "Berichte auf GitHub sind öffentlich. Der Bericht enthält keine Beträge, Kontonummern oder Namen.",
+    "what": "Was ist passiert? (optional)",
+    "whatWarning": "Gib keine Namen, Kontonummern oder Passwörter ein.",
+    "contents": "Inhalt des Berichts",
+    "save": "Bericht speichern…",
+    "copy": "Kopieren",
+    "github": "Auf GitHub melden",
+    "action": "Melden",
+    "saved": "Bericht gespeichert. Hänge ihn an deine Meldung auf GitHub an.",
+    "copied": "Bericht kopiert.",
+    "copyFailed": "Der Bericht konnte nicht kopiert werden.",
+    "openFailed": "Der Browser konnte nicht geöffnet werden.",
+    "reportThis": "Dieses Problem melden"
   }
 }

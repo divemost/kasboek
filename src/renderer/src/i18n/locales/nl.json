@@ -619,7 +619,16 @@
         "flag": "Kasboek tekent nu zonder grafische kaart: het werd gestart met --disable-gpu."
       }
     },
-    "insightsHintLocal": "Tips uit je eigen gegevens, op deze computer. Er wordt niets verstuurd."
+    "insightsHintLocal": "Tips uit je eigen gegevens, op deze computer. Er wordt niets verstuurd.",
+    "log": "Logboek",
+    "logHint": "Wat er recent op deze computer is gebeurd, zonder persoonlijke gegevens. Er wordt niets verstuurd.",
+    "openLogFolder": "Logmap openen",
+    "saveLog": "Logboek opslaan…",
+    "logSaved": "Logboek opgeslagen.",
+    "logFolderFailed": "De logmap kon niet worden geopend.",
+    "reportProblem": "Een probleem melden",
+    "reportProblemHint": "Zie precies wat er in een melding staat. Jij kiest of je die opslaat of op GitHub meldt.",
+    "reportProblemButton": "Melding maken…"
   },
   "auth": {
     "welcome": "Welkom bij Kasboek",
@@ -1738,5 +1747,22 @@
     },
     "pastMonthNote": "Tips over vaste kosten en saldo’s worden getoond voor de huidige maand.",
     "runningOther": "{{ai}} schrijft tips voor {{month}}. Wacht tot het klaar is, of stop het daar."
+  },
+  "report": {
+    "title": "Probleemmelding",
+    "intro": "Dit is alles wat er in de melding staat. Er wordt niets vanzelf verstuurd.",
+    "public": "Meldingen op GitHub zijn openbaar. In de melding staan geen bedragen, rekeningnummers of namen.",
+    "what": "Wat is er gebeurd? (niet verplicht)",
+    "whatWarning": "Typ geen namen, rekeningnummers of wachtwoorden.",
+    "contents": "Inhoud van de melding",
+    "save": "Melding opslaan…",
+    "copy": "Kopiëren",
+    "github": "Melden op GitHub",
+    "action": "Melden",
+    "saved": "Melding opgeslagen. Voeg die toe aan je melding op GitHub.",
+    "copied": "Melding gekopieerd.",
+    "copyFailed": "De melding kon niet worden gekopieerd.",
+    "openFailed": "De browser kon niet worden geopend.",
+    "reportThis": "Dit probleem melden"
   }
 }

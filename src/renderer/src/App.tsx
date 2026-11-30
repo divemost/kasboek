@@ -8,6 +8,7 @@ import { UpdateButton } from './components/Update'
 import { Tour } from './components/Tour'
 import { openSettingsTab } from './lib/settings-tab'
 import { Welcome } from './pages/Welcome'
+import { ReportHost } from './components/ReportDialog'
 import { ToastProvider, useToast } from './components/Toast'
 import { cx } from './components/ui'
 import { call } from './lib/api'
@@ -50,6 +51,7 @@ export function App() {
       <PrefsProvider>
         <AuthProvider>
           <Gate />
+          <ReportHost />
         </AuthProvider>
       </PrefsProvider>
     </ToastProvider>

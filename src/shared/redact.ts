@@ -47,7 +47,10 @@ export function setHomeFolders(homes: ReadonlyArray<string | undefined>): void {
   nameRule = names.size ? new RegExp(String.raw`(?<!\w)(?:${list(names)})(?!\w)`, 'gi') : null
 }
 
-const RULES: ReadonlyArray<readonly [RegExp, string]> = [
+/** A number written in groups ("123 456", "12.34.56.789") is a number when it has 6 or more digits. */
+const groupedDigits = (m: string): string => (m.replace(/\D/g, '').length >= 6 ? '[number]' : m)
+
+const RULES: ReadonlyArray<readonly [RegExp, string | ((match: string) => string)]> = [
   // Text between quotes (a name, a description, a file name with spaces; an apostrophe inside is part of it).
   [/"[^"\n]*"|“[^”\n]*”|`[^`\n]*`|(?<!\w)'(?:[^'\n]|'(?=\w))*'(?!\w)/g, '[text]'],
   // A quote that is never closed: the rest of the line goes.
@@ -61,6 +64,8 @@ const RULES: ReadonlyArray<readonly [RegExp, string]> = [
   // Bare file names with a usual extension.
   [new RegExp(String.raw`\b[\w-]+(?:[._-][\w-]+)*(\.(?:${FILE_EXTENSIONS}))\b`, 'gi'), '[file]$1'],
   [/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, '[email]'],
+  // The word after "password:", "wachtwoord is", "pin =" and the like, in the languages of the app.
+  [/(?<!\p{L})(password|wachtwoord|passwort|mot de passe|contraseña|senha|pin)(?!\p{L})(\s*[:=]\s*|\s+is\s+)\S+/giu, '$1$2[secret]'],
   // Keys, tokens and other long strings of letters and digits.
   [/\bsk-[A-Za-z0-9_-]{8,}/g, '[secret]'],
   [/\bBearer\s+\S+/gi, '[secret]'],
@@ -69,11 +74,12 @@ const RULES: ReadonlyArray<readonly [RegExp, string]> = [
   [/\b[0-9a-f]{20,}\b/gi, '[secret]'],
   [/(?<![A-Za-z0-9+/])(?=[A-Za-z+/]*\d)[A-Za-z0-9+/]{20,}={0,2}/g, '[secret]'],
   // An IBAN in any case: groups of four, so the words after it stay.
-  [new RegExp(String.raw`\b[A-Z]{2}\d{2}[ .-]?[A-Z0-9]{4}(?:[ .-]?(?=[A-Z0-9]{0,3}\d)[A-Z0-9]{4}){1,6}[A-Z0-9]{0,3}(?![A-Za-z0-9])`, 'gi'), '[iban]'],
+  [new RegExp(String.raw`\b[A-Z]{2}[ .-]?\d{2}[ .-]?[A-Z0-9]{4}(?:[ .-]?(?=[A-Z0-9]{0,3}\d)[A-Z0-9]{4}){1,6}(?:[ .-]?(?=[A-Z0-9]{0,2}\d)[A-Z0-9]{1,3})?(?![A-Za-z0-9])`, 'gi'), '[iban]'],
   // Card and account numbers (also in groups), then amounts, then any run of 4 or more digits.
   [/\d(?:[ -]?\d){12,}/g, '[number]'],
   [new RegExp(String.raw`${AMOUNT_BEFORE}|${AMOUNT_AFTER}|(?<![\d.,])\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?(?!\d)|(?<![\d.])\d+[.,]\d{2}(?!\d|[.,]\d)`, 'gi'), '[n]'],
-  [/\d{4,}/g, '[n]']
+  [/\d{4,}/g, '[n]'],
+  [/(?<![\d.,])\d{1,4}(?:[ .]\d{1,4})+(?!\d)/g, groupedDigits]
 ]
 
 /** The most text that is looked at: a longer text is cut first so a huge stack can't slow the log down. */
@@ -84,6 +90,6 @@ export function redact(text: string, max = 300): string {
   let out = text.slice(0, LOOK_AT)
   if (homeRule) out = out.replace(homeRule, '~')
   if (nameRule) out = out.replace(nameRule, '[user]')
-  for (const [pattern, replacement] of RULES) out = out.replace(pattern, replacement)
+  for (const [pattern, replacement] of RULES) out = out.replace(pattern, replacement as string)
   return out.slice(0, max)
 }

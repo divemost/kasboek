@@ -620,7 +620,16 @@
         "flag": "Kasboek dibuja ahora sin la tarjeta gráfica: se inició con --disable-gpu."
       }
     },
-    "insightsHintLocal": "Consejos sacados de tus propios datos, en este ordenador. No se envía nada."
+    "insightsHintLocal": "Consejos sacados de tus propios datos, en este ordenador. No se envía nada.",
+    "log": "Registro",
+    "logHint": "Lo que ha pasado hace poco en este ordenador, sin datos personales. No se envía nada.",
+    "openLogFolder": "Abrir la carpeta del registro",
+    "saveLog": "Guardar registro…",
+    "logSaved": "Registro guardado.",
+    "logFolderFailed": "No se pudo abrir la carpeta del registro.",
+    "reportProblem": "Informar de un problema",
+    "reportProblemHint": "Mira exactamente qué contiene un informe. Tú eliges si lo guardas o lo notificas en GitHub.",
+    "reportProblemButton": "Crear informe…"
   },
   "auth": {
     "welcome": "Te damos la bienvenida a Kasboek",
@@ -1739,5 +1748,22 @@
     },
     "pastMonthNote": "Los consejos sobre gastos fijos y saldos se muestran para el mes actual.",
     "runningOther": "{{ai}} está escribiendo consejos para {{month}}. Espera a que termine, o detenlo allí."
+  },
+  "report": {
+    "title": "Informe de problema",
+    "intro": "Esto es todo lo que contiene el informe. No se envía nada por sí solo.",
+    "public": "Los informes en GitHub son públicos. El informe no contiene importes, números de cuenta ni nombres.",
+    "what": "¿Qué ha pasado? (opcional)",
+    "whatWarning": "No escribas nombres, números de cuenta ni contraseñas.",
+    "contents": "Contenido del informe",
+    "save": "Guardar informe…",
+    "copy": "Copiar",
+    "github": "Informar en GitHub",
+    "action": "Informar",
+    "saved": "Informe guardado. Adjúntalo a tu informe en GitHub.",
+    "copied": "Informe copiado.",
+    "copyFailed": "No se pudo copiar el informe.",
+    "openFailed": "No se pudo abrir el navegador.",
+    "reportThis": "Informar de este problema"
   }
 }

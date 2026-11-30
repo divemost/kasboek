@@ -1,4 +1,7 @@
 import { randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { release } from 'node:os'
 import { app, BrowserWindow, dialog, ipcMain, shell, type WebFrameMain } from 'electron'
 import { AppError, errorCodeOf } from '@core/errors'
@@ -8,6 +11,7 @@ import { getSetting, getSettings, updateSettings } from '@core/settings'
 import { TRANSFER_EXTENSION } from '@core/transfer-format'
 import { contract, type OpName } from '@shared/contract'
 import { buildDiagnostics } from './diagnostics'
+import { buildIssueUrl, buildLogText, buildReport, ISSUES_NEW_URL, type ReportInput, type ReportSettings } from './report'
 import { graphicsStatus, markPainted, startupLog } from './graphics'
 import { lazy } from './lazy'
 import { splashStep } from './splash'
@@ -120,6 +124,52 @@ async function openDialog(opts: Electron.OpenDialogOptions): Promise<string | nu
   const res = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
   return res.canceled ? null : (res.filePaths[0] ?? null)
 }
+
+async function saveDialog(opts: Electron.SaveDialogOptions): Promise<string | null> {
+  const win = focusedWindow()
+  const res = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts)
+  return res.canceled || !res.filePath ? null : res.filePath
+}
+
+/** Which sync place this computer uses, from the small file next to the data (it works while locked); never the folder or address. */
+function syncKind(): ReportSettings['sync'] {
+  try {
+    const local = JSON.parse(readFileSync(paths.syncFile, 'utf8')) as { folder?: unknown; webdav?: unknown }
+    return local.webdav ? 'webdav' : local.folder ? 'folder' : 'off'
+  } catch {
+    return 'off'
+  }
+}
+
+/** The settings of a problem report as kinds only. What lives in the encrypted database is only known while unlocked. */
+async function reportSettings(): Promise<ReportSettings> {
+  const status = await session.status()
+  const base = {
+    sync: syncKind(),
+    twoFactor: status.state === 'setup' ? ('unknown' as const) : status.twoFactor ? ('on' as const) : ('off' as const),
+    deviceUnlock: status.mode === null ? ('unknown' as const) : status.mode === 'device' ? ('on' as const) : ('off' as const)
+  }
+  if (!session.isUnlocked()) return { ...base, assistant: 'unknown', provider: 'unknown' }
+  const { assistantEnabled, aiProvider } = getSettings(session.db())
+  const provider = isCustomId(aiProvider) ? 'custom' : aiProvider === 'anthropic' ? 'anthropic' : 'openai'
+  return { ...base, assistant: assistantEnabled ? 'on' : 'off', provider: assistantEnabled ? provider : 'none' }
+}
+
+async function reportParts(): Promise<Omit<ReportInput, 'code' | 'userText'>> {
+  return {
+    dataDir: paths.dataDir,
+    appVersion: app.getVersion(),
+    commit: __BUILD_COMMIT__,
+    platform: process.platform,
+    arch: process.arch,
+    osRelease: release(),
+    language: getPrefs().language,
+    settings: await reportSettings(),
+    readFailure: session.readFailure()
+  }
+}
+
+const reportDay = (): string => new Date().toISOString().slice(0, 10)
 
 /** The PDF read in progress, so the page can stop it. */
 const pdfRead = createReadSlot()
@@ -274,6 +324,37 @@ const desktopOps: OpTable = {
     handler: () => ({
       text: buildDiagnostics({ dataDir: paths.dataDir, appVersion: app.getVersion(), platform: process.platform, arch: process.arch, osRelease: release(), error: session.readFailure() })
     })
+  },
+  'log.openFolder': { mutates: false, assistant: false, handler: async () => ({ ok: (await shell.openPath(join(paths.dataDir, 'logs'))) === '' }) },
+  'log.save': {
+    mutates: false,
+    assistant: false,
+    handler: async () => {
+      const file = await saveDialog({ title: 'Save log', defaultPath: `log-${reportDay()}.txt`, filters: [{ name: 'Text', extensions: ['txt'] }] })
+      if (file) await writeFile(file, buildLogText(await reportParts()))
+      return { saved: file !== null }
+    }
+  },
+  'report.build': { mutates: false, assistant: false, handler: async (_c, { errorCode, what }) => ({ text: buildReport({ ...(await reportParts()), code: errorCode, userText: what }) }) },
+  'report.save': {
+    mutates: false,
+    assistant: false,
+    handler: async (_c, { errorCode, what }) => {
+      const file = await saveDialog({ title: 'Save report', defaultPath: `problem-report-${reportDay()}.txt`, filters: [{ name: 'Text', extensions: ['txt'] }] })
+      if (file) await writeFile(file, buildReport({ ...(await reportParts()), code: errorCode, userText: what }))
+      return { saved: file !== null }
+    }
+  },
+  'report.openIssue': {
+    mutates: false,
+    assistant: false,
+    handler: async (_c, { errorCode }) => {
+      const url = buildIssueUrl({ ...(await reportParts()), code: errorCode })
+      // Only the project's own issue page, however the address was made.
+      if (!url.startsWith(`${ISSUES_NEW_URL}?`)) return { ok: false }
+      await shell.openExternal(url)
+      return { ok: true }
+    }
   },
   'auth.restoreErased': {
     mutates: false,
