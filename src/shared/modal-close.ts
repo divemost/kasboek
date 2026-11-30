@@ -8,6 +8,16 @@ export function closeAction(o: { source: CloseSource; dirty?: boolean; closeOnBa
   return o.dirty ? 'confirm' : 'close'
 }
 
+/** After a dialog closes: focus is lost when it is on the page's top (nothing, or the body) or still inside the closing dialog. Focus the person put elsewhere is not. */
+export const focusIsLost = (active: unknown, body: unknown, insideDialog: boolean): boolean => !active || active === body || insideDialog
+
+/** The open dialogs, the last one on top: only that one answers Escape. */
+export const modalStack = {
+  open: (stack: symbol[], id: symbol): void => void stack.push(id),
+  close: (stack: symbol[], id: symbol): void => void (stack.includes(id) && stack.splice(stack.indexOf(id), 1)),
+  answersEscape: (stack: symbol[], id: symbol): boolean => stack[stack.length - 1] === id
+}
+
 /**
  * Tab inside a dialog stays inside it: from the last control it goes to the first, and Shift+Tab from the first to the last.
  * `index` is the position of the focused control among the dialog's controls (-1 when focus is on the dialog itself or outside).

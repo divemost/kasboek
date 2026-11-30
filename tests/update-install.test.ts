@@ -68,23 +68,18 @@ afterAll(async () => {
 
 const realPlatform = Object.getOwnPropertyDescriptor(process, 'platform')!
 const realExec = process.execPath
-const savedEnv = { LOCALAPPDATA: process.env['LOCALAPPDATA'], ProgramFiles: process.env['ProgramFiles'] }
-const restoreEnv = (key: 'LOCALAPPDATA' | 'ProgramFiles'): void => {
-  if (savedEnv[key] === undefined) delete process.env[key]
-  else process.env[key] = savedEnv[key]
-}
+const savedProgramFiles = process.env['ProgramFiles']
 
-/** A Windows install of this folder: Kasboek.exe in a per-user folder (or any folder) and a helper to copy. */
-function windowsInstall(exeUnderLocalAppData: boolean): void {
-  const local = mkdtempSync(join(tmpdir(), 'kasboek-local-'))
-  const folder = exeUnderLocalAppData ? join(local, 'Programs', 'Kasboek') : mkdtempSync(join(tmpdir(), 'kasboek-elsewhere-'))
+/** A Windows install in a temporary folder: under "Program Files" (per machine) or in the person's own folder, and a helper to copy. */
+function windowsInstall(perMachine: boolean): void {
+  const root = mkdtempSync(join(tmpdir(), 'kasboek-win-'))
+  const folder = join(root, perMachine ? 'Program Files' : 'Local', 'Kasboek')
   mkdirSync(join(folder, 'resources'), { recursive: true })
   const exe = join(folder, 'Kasboek.exe')
   writeFileSync(exe, '')
-  env.helper = join(local, 'kasboek-mcp.exe')
+  env.helper = join(root, 'kasboek-mcp.exe')
   writeFileSync(env.helper, 'helper')
-  process.env['LOCALAPPDATA'] = local
-  delete process.env['ProgramFiles']
+  process.env['ProgramFiles'] = join(root, 'Program Files')
   Object.defineProperty(process, 'execPath', { value: exe, configurable: true })
 }
 
@@ -101,8 +96,8 @@ beforeEach(() => {
 afterEach(() => {
   Object.defineProperty(process, 'platform', realPlatform)
   Object.defineProperty(process, 'execPath', { value: realExec, configurable: true })
-  restoreEnv('LOCALAPPDATA')
-  restoreEnv('ProgramFiles')
+  if (savedProgramFiles === undefined) delete process.env['ProgramFiles']
+  else process.env['ProgramFiles'] = savedProgramFiles
   delete process.env['KASBOEK_UPDATE_API']
   vi.useRealTimers()
   rmSync(env.data, { recursive: true, force: true })
@@ -134,7 +129,7 @@ const codeOf = (e: unknown): unknown => (e as { code?: unknown }).code
 
 describe('installing the update on Windows', () => {
   it('refuses a per-machine install before anything is changed, and says where to get the installer', async () => {
-    windowsInstall(false)
+    windowsInstall(true)
     env.unlocked = true
     const update = await readyUpdate()
     const { error } = await install(update)
@@ -148,7 +143,7 @@ describe('installing the update on Windows', () => {
   })
 
   it('gives a failing safety backup its own code', async () => {
-    windowsInstall(true)
+    windowsInstall(false)
     env.unlocked = true
     env.backupFails = true
     const update = await readyUpdate()
@@ -163,7 +158,7 @@ describe('installing the update on Windows', () => {
     ['exited', 'update.helper_exited'],
     ['silent', 'update.helper_timeout']
   ] as const)('tells a helper that is %s apart: %s', async (acts, code) => {
-    windowsInstall(true)
+    windowsInstall(false)
     env.helperActs = acts
     const update = await readyUpdate()
     const { error } = await install(update)
@@ -175,7 +170,7 @@ describe('installing the update on Windows', () => {
   })
 
   it('keeps the logs of the earlier try before a new one removes its result', async () => {
-    windowsInstall(true)
+    windowsInstall(false)
     env.helperActs = 'exited'
     const update = await readyUpdate()
     const updates = join(env.data, 'updates')
@@ -189,7 +184,7 @@ describe('installing the update on Windows', () => {
   })
 
   it('opens the log folder of the update, and nothing else', async () => {
-    windowsInstall(true)
+    windowsInstall(false)
     env.helperActs = 'exited'
     const update = await readyUpdate()
     await install(update)

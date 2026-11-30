@@ -106,10 +106,17 @@ export function autoFolder(): string | null {
   return s.autoBackupFolder
 }
 
+/** A file system failure (no rights, disk full, drive gone) while backing up, as an error with its own code and text. */
+function writeFailure(err: unknown): never {
+  const code = (err as { code?: unknown } | null)?.code
+  if (typeof code === 'string' && /^E[A-Z]+$/.test(code)) throw new AppError('backup.write_failed', `The backup could not be written (${code}).`)
+  throw err
+}
+
 export async function runAutoBackupIfDue(maxAgeHours = 24): Promise<string | null> {
   const folder = autoFolder()
   if (!folder) return null
-  const newest = (await listBackups(folder))[0]
+  const newest = (await listBackups(folder).catch(writeFailure))[0]
   if (newest && Date.now() - newest.time < maxAgeHours * 3600_000) return null
   return runAutoBackup()
 }
@@ -118,18 +125,26 @@ export async function runAutoBackup(): Promise<string> {
   const s = getSettings(db())
   if (!s.autoBackupFolder) throw new AppError('backup.no_folder', 'Choose a backup folder first.')
   if (!existsSync(s.autoBackupFolder)) throw new AppError('backup.folder_missing', 'The backup folder can’t be found. Is the drive connected?')
-  const file = await writeTransfer(join(s.autoBackupFolder, backupFileName()), 'backup')
-  await prune(s.autoBackupFolder)
-  return file
+  try {
+    const file = await writeTransfer(join(s.autoBackupFolder, backupFileName()), 'backup')
+    await prune(s.autoBackupFolder)
+    return file
+  } catch (err) {
+    return writeFailure(err)
+  }
 }
 
 /** Synchronous automatic backup for lock/quit. Returns null when backups are off or the folder is missing. */
 export function runAutoBackupSync(): string | null {
   const folder = autoFolder()
   if (!folder) return null
-  const file = writeTransferSync(join(folder, backupFileName()), 'backup')
-  void prune(folder)
-  return file
+  try {
+    const file = writeTransferSync(join(folder, backupFileName()), 'backup')
+    void prune(folder)
+    return file
+  } catch (err) {
+    return writeFailure(err)
+  }
 }
 
 async function listBackups(folder: string): Promise<{ name: string; time: number; size: number }[]> {

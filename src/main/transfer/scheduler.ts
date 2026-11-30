@@ -27,7 +27,10 @@ function report(p: Promise<string | null>): void {
       lastRun = Date.now()
       broadcast({ type: 'backup.completed', file })
     }
-  }).catch((err: unknown) => broadcast({ type: 'backup.failed', code: errorCodeOf(err) }))
+  }).catch((err: unknown) => {
+    logEvent({ lvl: 'warn', area: 'backup', code: errorCodeOf(err), op: 'backup.run', err })
+    broadcast({ type: 'backup.failed', code: errorCodeOf(err) })
+  })
 }
 
 function schedule(delay: number): void {

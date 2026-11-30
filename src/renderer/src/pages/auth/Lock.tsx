@@ -138,7 +138,7 @@ export function Lock() {
             )}
             {status.twoFactor && status.rememberedUntil && <p className="text-xs text-muted">{t('auth.rememberedNote', { date: formatDate(status.rememberedUntil, fmt) })}</p>}
             {error && <FormError id="unlock-error">{error}</FormError>}
-            {status.throttleSeconds > 0 && !error && <p className="text-[13px] text-warning">{t('auth.throttled', { s: status.throttleSeconds })}</p>}
+            {status.throttleSeconds > 0 && <p className="text-[13px] text-warning">{t('auth.throttled', { s: status.throttleSeconds })}</p>}
             <Button
               type="submit"
               variant="primary"

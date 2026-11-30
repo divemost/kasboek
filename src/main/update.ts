@@ -262,7 +262,7 @@ const programFilesDirs = (): (string | undefined)[] => [process.env['ProgramFile
 
 /** The installer of a per-machine install needs administrator rights: refused before anything is changed (see isPerMachineInstall). */
 function refusePerMachine(): void {
-  if (isPerMachineInstall(process.execPath, process.env['LOCALAPPDATA'], programFilesDirs())) {
+  if (isPerMachineInstall(process.execPath, programFilesDirs())) {
     throw new AppError('update.per_machine', `Kasboek is installed for all users of this computer (${dirname(process.execPath)}), which it can’t update by itself. Download the installer from ${RELEASES} and run it.`)
   }
 }

@@ -581,13 +581,14 @@
     "update_not_closed": "O aplicativo não fechou a tempo, então a atualização para {{version}} não foi instalada. Tente de novo ou baixe o instalador na página de versões.",
     "update_install_checksum": "O arquivo de atualização da versão {{version}} não bateu com a soma de verificação e não foi instalado. Tente de novo ou baixe o instalador na página de versões.",
     "update_msi_failed": "Não foi possível instalar a atualização para {{version}} (código do Windows Installer {{exitCode}}). Tente de novo ou baixe o instalador na página de versões. A pasta do registro tem mais detalhes.",
-    "update_msi_timeout": "O Windows Installer demorou demais, então a atualização para {{version}} foi interrompida. Tente de novo ou baixe o instalador na página de versões. A pasta do registro tem mais detalhes.",
+    "update_msi_timeout": "O Windows Installer demorou demais, então a atualização para {{version}} foi interrompida. Verifique primeiro se ela já terminou: a versão aparece em Configurações → Sobre. Se não, tente de novo ou baixe o instalador na página de versões. A pasta do registro tem mais detalhes.",
     "update_no_result": "A atualização para {{version}} não deixou resultado e provavelmente não terminou. Tente de novo ou baixe o instalador na página de versões. A pasta do registro tem mais detalhes.",
     "update_version_unchanged": "A atualização para {{version}} informou sucesso, mas a versão antiga continua em uso. Tente de novo ou baixe o instalador na página de versões. A pasta do registro tem mais detalhes.",
     "update_check_failed": "Não foi possível acessar o GitHub para buscar atualizações. Verifique sua conexão com a internet e tente de novo mais tarde.",
     "update_download_stopped": "O download parou. Verifique sua conexão com a internet e tente de novo.",
     "update_download_status": "O download falhou (o servidor respondeu {{status}}). Tente de novo mais tarde ou baixe o arquivo na página de versões.",
-    "update_download_checksum": "O arquivo baixado não bateu com a soma de verificação e foi apagado. Tente de novo."
+    "update_download_checksum": "O arquivo baixado não bateu com a soma de verificação e foi apagado. Tente de novo.",
+    "backup_write_failed": "Não foi possível gravar o backup. Verifique se a pasta de backup está acessível e tem espaço livre e tente de novo."
   },
   "report": {
     "public": "Os relatórios no GitHub são públicos. O relatório não contém valores, números de conta nem nomes.",
