@@ -52,14 +52,22 @@ type updatePlan struct {
 		StillWorking  string `json:"stillWorking"`
 		NoProgress    string `json:"noProgress"`
 		Slow          string `json:"slow"`
+		// FailedNext is the last line of a failure: Kasboek opens again and explains it; {{code}} is its number.
+		FailedNext string `json:"failedNext"`
 	} `json:"texts"`
+	// Codes: the public code (AREA-NNN) for each failing outcome, for FailedNext. The helper can't know
+	// the numbers itself; an outcome without one shows no last line.
+	Codes map[string]string `json:"codes"`
 }
 
 // updateResult is result.json: what Kasboek reads at its next start. Code is msiexec's exit code,
-// or -1 when msiexec did not run.
+// or -1 when msiexec did not run. Outcome is one of ok, reboot, cancelled, busy, blocked, failed,
+// not_closed, checksum, timeout (Windows Installer took too long) and no_installer (it could not be
+// run). Reason says why in English, for the log; Kasboek shows its own text for the outcome.
 type updateResult struct {
 	Code      int    `json:"code"`
 	Outcome   string `json:"outcome"`
+	Reason    string `json:"reason,omitempty"`
 	ToVersion string `json:"toVersion"`
 	At        string `json:"at"`
 }
@@ -70,7 +78,7 @@ type ui interface {
 	disconnecting()
 	installing()
 	starting()
-	failed(message string)
+	failed(message, code string)
 	// logActivity: the install log moved on; action is the last Windows Installer action in it ("" if none yet).
 	logActivity(action string)
 	close()
@@ -78,13 +86,13 @@ type ui interface {
 
 type noUI struct{}
 
-func (noUI) waiting()           {}
-func (noUI) disconnecting()     {}
-func (noUI) installing()        {}
-func (noUI) starting()          {}
-func (noUI) failed(string)      {}
-func (noUI) logActivity(string) {}
-func (noUI) close()             {}
+func (noUI) waiting()              {}
+func (noUI) disconnecting()        {}
+func (noUI) installing()           {}
+func (noUI) starting()             {}
+func (noUI) failed(string, string) {}
+func (noUI) logActivity(string)    {}
+func (noUI) close()                {}
 
 // procHandle is an open process (a Windows handle).
 type procHandle uintptr
@@ -255,8 +263,8 @@ func sha256Hex(r io.Reader) (string, error) {
 }
 
 // writeResult replaces result.json in one step, so Kasboek never reads half of it.
-func writeResult(pl updatePlan, code int, outcome string) error {
-	raw, _ := json.Marshal(updateResult{Code: code, Outcome: outcome, ToVersion: pl.ToVersion, At: time.Now().UTC().Format(time.RFC3339)})
+func writeResult(pl updatePlan, code int, outcome, reason string) error {
+	raw, _ := json.Marshal(updateResult{Code: code, Outcome: outcome, Reason: reason, ToVersion: pl.ToVersion, At: time.Now().UTC().Format(time.RFC3339)})
 	tmp := pl.Result + ".tmp"
 	if err := os.WriteFile(tmp, raw, 0o600); err != nil {
 		return err
@@ -337,8 +345,8 @@ func runUpdate(p platform, u ui, pl updatePlan, t timing, passive bool, proc kas
 		// Nothing is installed. Kasboek is started anyway: when the main process ended but a
 		// leftover one kept running, the person would otherwise see no Kasboek at all. If an
 		// instance really runs, the new start hands over to it and shows its window.
-		u.failed(pl.text(textNotClosed))
-		return errors.Join(errors.New("kasboek did not close"), writeResult(pl, -1, "not_closed"), relaunch(p, u, pl))
+		u.failed(pl.text(textNotClosed), pl.Codes["not_closed"])
+		return errors.Join(errors.New("kasboek did not close"), writeResult(pl, -1, "not_closed", "Kasboek did not close in time"), relaunch(p, u, pl))
 	}
 	// Claude apps keep kasboek-mcp running from the install folder, which Windows Installer can't
 	// replace and a silent install can't ask about: end those first.
@@ -348,23 +356,33 @@ func runUpdate(p platform, u ui, pl updatePlan, t timing, passive bool, proc kas
 		if err == nil {
 			release()
 		}
-		u.failed(pl.text(textFailed))
-		return errors.Join(errors.New("update file does not match its checksum"), err, writeResult(pl, -1, "checksum"), relaunch(p, u, pl))
+		u.failed(pl.text(textFailed), pl.Codes["checksum"])
+		reason := "the update file does not match its checksum"
+		if err != nil {
+			reason = "the update file could not be read: " + err.Error()
+		}
+		return errors.Join(errors.New("update file does not match its checksum"), err, writeResult(pl, -1, "checksum", reason), relaunch(p, u, pl))
 	}
 	// The file stays locked until Windows Installer is done: no swap between check and install.
 	u.installing()
 	code, err := runInstaller(p, u, pl, t, passive)
 	release()
+	outcome, reason := msiOutcome(code), ""
 	if err != nil {
-		code = -1
+		// Windows Installer took too long (and was ended), or could not be run at all.
+		code, outcome, reason = -1, "no_installer", err.Error()
+		if errors.Is(err, errMsiexecTimeout) {
+			outcome = "timeout"
+		}
+	} else if outcome != "ok" {
+		reason = fmt.Sprintf("windows installer exit code %d", code)
 	}
-	outcome := msiOutcome(code)
 	if outcome == "cancelled" {
-		u.failed(pl.text(textCancelled))
+		u.failed(pl.text(textCancelled), pl.Codes[outcome])
 	} else if outcome != "ok" && outcome != "reboot" {
-		u.failed(pl.text(textFailed))
+		u.failed(pl.text(textFailed), pl.Codes[outcome])
 	}
-	werr := writeResult(pl, code, outcome)
+	werr := writeResult(pl, code, outcome, reason)
 	return errors.Join(err, werr, relaunch(p, u, pl))
 }
 

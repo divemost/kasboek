@@ -1364,7 +1364,8 @@
       "disconnecting": "Déconnexion de Claude de Kasboek…",
       "stillWorking": "Windows Installer travaille encore (cela peut prendre plusieurs minutes).",
       "noProgress": "Rien de nouveau depuis une minute. Si une application Claude est ouverte, la fermer peut aider.",
-      "slow": "Cela prend du temps ? Téléchargez-le depuis la page de la version :"
+      "slow": "Cela prend du temps ? Téléchargez-le depuis la page de la version :",
+      "failedNext": "Kasboek se rouvre et explique quoi faire (code {{code}})."
     },
     "opened": {
       "dmg": "Faites glisser Kasboek dans Applications et choisissez Remplacer. Puis quittez Kasboek et rouvrez-le.",
@@ -1651,7 +1652,27 @@
     "update_open": "La mise à jour a été téléchargée mais n’a pas pu être ouverte. Ouvrez vous-même le fichier téléchargé, ou téléchargez-le à nouveau.",
     "update_plan": "La mise à jour n’a pas pu être préparée et n’a pas démarré. Téléchargez la nouvelle version depuis la page des versions et installez-la vous-même.",
     "unknown": "Un problème est survenu. Réessayez. Si cela continue, envoyez un rapport de problème.",
-    "codeLine": "Code : {{code}}"
+    "codeLine": "Code : {{code}}",
+    "update_helper_blocked": "La mise à jour n’a pas pu démarrer : Windows ou un logiciel de sécurité a bloqué l’assistant de mise à jour. Rien n’a été modifié. Réessayez, ou téléchargez la nouvelle version depuis la page des versions et installez-la vous-même.",
+    "update_helper_exited": "L’assistant de mise à jour s’est arrêté juste après son démarrage. Rien n’a été modifié. Réessayez, ou téléchargez la nouvelle version depuis la page des versions et installez-la vous-même. Le dossier du journal contient des détails.",
+    "update_helper_timeout": "L’assistant de mise à jour n’a pas répondu à temps. Rien n’a été modifié. Réessayez, ou téléchargez la nouvelle version depuis la page des versions et installez-la vous-même. Le dossier du journal contient des détails.",
+    "update_backup_failed": "La copie de sécurité de vos données n’a pas pu être créée, donc la mise à jour n’a pas démarré et rien n’a été modifié. Vérifiez qu’il reste de l’espace libre sur le disque, puis réessayez.",
+    "update_start_failed": "La mise à jour n’a pas pu démarrer. Rien n’a été modifié. Réessayez, ou téléchargez la nouvelle version depuis la page des versions et installez-la vous-même.",
+    "update_per_machine": "Cette application est installée pour tous les utilisateurs de cet ordinateur et ne peut donc pas se mettre à jour toute seule. Téléchargez le programme d’installation depuis la page des versions et lancez-le.",
+    "update_msi_cancelled": "La mise à jour vers {{version}} a été annulée. Réessayez, ou téléchargez le programme d’installation depuis la page des versions.",
+    "update_msi_busy": "Une autre installation était en cours, donc la mise à jour vers {{version}} n’a pas été installée. Réessayez quand elle sera terminée.",
+    "update_msi_blocked": "Windows n’autorise pas cet ordinateur à installer la mise à jour vers {{version}} (une stratégie la bloque). Demandez à la personne qui gère cet ordinateur.",
+    "update_not_closed": "L’application ne s’est pas fermée à temps, donc la mise à jour vers {{version}} n’a pas été installée. Réessayez, ou téléchargez le programme d’installation depuis la page des versions.",
+    "update_install_checksum": "Le fichier de mise à jour pour {{version}} ne correspondait pas à sa somme de contrôle et n’a pas été installé. Réessayez, ou téléchargez le programme d’installation depuis la page des versions.",
+    "update_reboot": "La mise à jour vers {{version}} nécessite de redémarrer Windows pour se terminer.",
+    "update_msi_failed": "La mise à jour vers {{version}} n’a pas pu être installée (code Windows Installer {{exitCode}}). Réessayez, ou téléchargez le programme d’installation depuis la page des versions. Le dossier du journal contient des détails.",
+    "update_msi_timeout": "Windows Installer a pris trop de temps, donc la mise à jour vers {{version}} a été arrêtée. Réessayez, ou téléchargez le programme d’installation depuis la page des versions. Le dossier du journal contient des détails.",
+    "update_no_result": "La mise à jour vers {{version}} n’a laissé aucun résultat et ne s’est probablement pas terminée. Réessayez, ou téléchargez le programme d’installation depuis la page des versions. Le dossier du journal contient des détails.",
+    "update_version_unchanged": "La mise à jour vers {{version}} a indiqué qu’elle avait réussi, mais l’ancienne version fonctionne encore. Réessayez, ou téléchargez le programme d’installation depuis la page des versions. Le dossier du journal contient des détails.",
+    "update_check_failed": "La recherche de mises à jour n’a pas pu joindre GitHub. Vérifiez votre connexion Internet et réessayez plus tard.",
+    "update_download_stopped": "Le téléchargement s’est arrêté. Vérifiez votre connexion Internet et réessayez.",
+    "update_download_status": "Le téléchargement a échoué (le serveur a répondu {{status}}). Réessayez plus tard, ou téléchargez le fichier depuis la page des versions.",
+    "update_download_checksum": "Le fichier téléchargé ne correspondait pas à sa somme de contrôle et a été supprimé. Réessayez."
   },
   "insights": {
     "title": "Suggestions",
@@ -1765,5 +1786,28 @@
     "copyFailed": "Impossible de copier le rapport.",
     "openFailed": "Impossible d’ouvrir le navigateur.",
     "reportThis": "Signaler ce problème"
+  },
+  "native": {
+    "startup64": "Ce programme nécessite une version 64 bits de Windows, macOS ou Linux.",
+    "startFailed": "Le programme n’a pas pu démarrer.",
+    "dialog": {
+      "saveLog": "Enregistrer le journal",
+      "saveReport": "Enregistrer le rapport",
+      "exportData": "Exporter vos données",
+      "importData": "Importer un fichier d’export",
+      "backupFolder": "Choisir un dossier de sauvegarde",
+      "syncCreate": "Choisir un dossier pour la synchronisation",
+      "syncJoin": "Choisir le dossier de synchronisation à rejoindre",
+      "syncHere": "Choisir le dossier de synchronisation sur cet ordinateur",
+      "textFiles": "Texte",
+      "exportFiles": "Fichier d’export"
+    },
+    "device": {
+      "setup": "Configurer Kasboek",
+      "unlock": "Déverrouiller Kasboek",
+      "erase": "Effacer Kasboek",
+      "confirm": "Confirmez que c’est bien vous",
+      "enable": "Utiliser Windows Hello ou Touch ID pour Kasboek"
+    }
   }
 }

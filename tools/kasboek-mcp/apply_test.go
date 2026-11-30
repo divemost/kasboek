@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -23,7 +24,8 @@ type fakePlatform struct {
 	othersErr   error // every look at the running programs fails
 	lockErr     error
 	codes       []int
-	hang        bool // Windows Installer never finishes: it is ended after the timeout
+	hang        bool  // Windows Installer never finishes: it is ended after the timeout
+	runErr      error // Windows Installer can't be run at all
 	msiexecRuns [][]string
 	timeouts    []time.Duration
 	started     [][]string
@@ -111,6 +113,9 @@ func (f *fakePlatform) runMsiexec(args []string, timeout time.Duration) (int, er
 	if f.onRun != nil {
 		f.onRun()
 	}
+	if f.runErr != nil {
+		return 0, f.runErr
+	}
 	if f.hang {
 		f.log("killed")
 		return 0, errMsiexecTimeout
@@ -127,15 +132,22 @@ func (f *fakePlatform) start(exe string, args []string) error {
 	return nil
 }
 
-type fakeUI struct{ events []string }
+type fakeUI struct {
+	events []string
+	// codes: the code given with each failure.
+	codes []string
+}
 
 func (u *fakeUI) waiting()             { u.events = append(u.events, "waiting") }
 func (u *fakeUI) disconnecting()       { u.events = append(u.events, "disconnecting") }
 func (u *fakeUI) logActivity(a string) { u.events = append(u.events, "log:"+a) }
 func (u *fakeUI) installing()          { u.events = append(u.events, "installing") }
 func (u *fakeUI) starting()            { u.events = append(u.events, "starting") }
-func (u *fakeUI) failed(m string)      { u.events = append(u.events, "failed:"+m) }
-func (u *fakeUI) close()               { u.events = append(u.events, "close") }
+func (u *fakeUI) failed(m, code string) {
+	u.events = append(u.events, "failed:"+m)
+	u.codes = append(u.codes, code)
+}
+func (u *fakeUI) close() { u.events = append(u.events, "close") }
 
 // runPlan is the update as applyWith does it: Kasboek's process is opened first.
 func runPlan(f *fakePlatform, u ui, pl updatePlan, t timing, passive bool) error {
@@ -169,6 +181,7 @@ func testPlan(t *testing.T) updatePlan {
 	}
 	pl := updatePlan{V: 1, PID: 4242, Exe: exe, Args: []string{}, MSI: msi, SHA256: hex.EncodeToString(sum[:]), Log: filepath.Join(dir, "install.log"), Result: filepath.Join(dir, "result.json"), ToVersion: "1.2.0"}
 	pl.Texts.Failed, pl.Texts.Cancelled, pl.Texts.NotClosed = "failed text", "cancelled text", "not closed text"
+	pl.Codes = map[string]string{"cancelled": "UPD-018", "busy": "UPD-019", "blocked": "UPD-020", "failed": "UPD-024", "not_closed": "UPD-021", "checksum": "UPD-022", "timeout": "UPD-025", "no_installer": "UPD-024"}
 	return pl
 }
 
@@ -305,14 +318,63 @@ func TestMsiexecThatNeverEndsFailsAndRelaunches(t *testing.T) {
 	if len(f.timeouts) != 1 || f.timeouts[0] != 10*time.Minute {
 		t.Fatalf("timeouts %v", f.timeouts)
 	}
-	if r := readResult(t, pl); r.Outcome != "failed" || r.Code != -1 {
+	if r := readResult(t, pl); r.Outcome != "timeout" || r.Code != -1 || r.Reason != errMsiexecTimeout.Error() {
 		t.Fatalf("result %+v", r)
 	}
 	if len(f.started) != 1 {
 		t.Fatal("Kasboek was not opened again")
 	}
-	if !reflect.DeepEqual(u.events, []string{"waiting", "installing", "failed:failed text", "starting", "close"}) {
-		t.Fatalf("ui %v", u.events)
+	if !reflect.DeepEqual(u.events, []string{"waiting", "installing", "failed:failed text", "starting", "close"}) || !reflect.DeepEqual(u.codes, []string{"UPD-025"}) {
+		t.Fatalf("ui %v %v", u.events, u.codes)
+	}
+}
+
+func TestMsiexecThatCannotRunIsNoInstaller(t *testing.T) {
+	pl := testPlan(t)
+	f := &fakePlatform{image: pl.Exe, exits: true, runErr: errors.New("msiexec.exe not found"), codes: []int{0}}
+	u := &fakeUI{}
+	if err := runPlan(f, u, pl, realTiming, true); err == nil {
+		t.Fatal("expected an error")
+	}
+	if r := readResult(t, pl); r.Outcome != "no_installer" || r.Code != -1 || r.Reason != "msiexec.exe not found" {
+		t.Fatalf("result %+v", r)
+	}
+	if !reflect.DeepEqual(u.codes, []string{"UPD-024"}) || len(f.started) != 1 {
+		t.Fatalf("codes %v, started %v", u.codes, f.started)
+	}
+}
+
+func TestEveryFailureHasTheReasonAndCodeOfItsOutcome(t *testing.T) {
+	for _, tc := range []struct {
+		exit    int
+		outcome string
+		code    string
+	}{{1602, "cancelled", "UPD-018"}, {1618, "busy", "UPD-019"}, {1625, "blocked", "UPD-020"}, {1603, "failed", "UPD-024"}} {
+		pl := testPlan(t)
+		f := &fakePlatform{image: pl.Exe, exits: true, codes: []int{tc.exit}}
+		u := &fakeUI{}
+		if err := runPlan(f, u, pl, testTiming(new([]time.Duration)), true); err != nil {
+			t.Fatal(err)
+		}
+		r := readResult(t, pl)
+		if r.Outcome != tc.outcome || r.Code != tc.exit || r.Reason != fmt.Sprintf("windows installer exit code %d", tc.exit) {
+			t.Fatalf("%s: result %+v", tc.outcome, r)
+		}
+		if !reflect.DeepEqual(u.codes, []string{tc.code}) {
+			t.Fatalf("%s: codes %v", tc.outcome, u.codes)
+		}
+	}
+}
+
+func TestSuccessHasNoReasonAndNoFailure(t *testing.T) {
+	pl := testPlan(t)
+	f := &fakePlatform{image: pl.Exe, exits: true, codes: []int{0}}
+	u := &fakeUI{}
+	if err := runPlan(f, u, pl, testTiming(new([]time.Duration)), true); err != nil {
+		t.Fatal(err)
+	}
+	if r := readResult(t, pl); r.Outcome != "ok" || r.Reason != "" || len(u.codes) != 0 {
+		t.Fatalf("result %+v, codes %v", r, u.codes)
 	}
 }
 

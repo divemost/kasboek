@@ -12,8 +12,10 @@ import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSy
 import { basename, dirname, join } from 'node:path'
 import { app, nativeTheme, net, shell } from 'electron'
 import { AppError } from '@core/errors'
+import { publicCode } from '@shared/error-codes'
 import type { UpdateStatus } from '@shared/types'
-import { buildUpdatePlan, checksumFromSums, failedUpdateMessage, installKind, installStep, newer, oneAtATime, pickAsset, relaunchAfterExit, safeAssetName, updateMayStillBeRunning, waitForHelperStart, type UpdatePlan } from '@core/update'
+import { WINDOW_OUTCOMES, buildUpdatePlan, checksumFromSums, failedUpdateMessage, installKind, installStep, isPerMachineInstall, newer, oneAtATime, pickAsset, relaunchAfterExit, safeAssetName, updateFailure, updateMayStillBeRunning, waitForHelperStart, type UpdateFailure, type UpdatePlan } from '@core/update'
+import { logEvent } from './applog'
 import { helperPath } from './mcp/channel'
 import { paths } from './paths'
 import { getPrefs } from './prefs'
@@ -43,14 +45,14 @@ interface Asset {
   sha256: string | null
 }
 
-let status: UpdateStatus = { state: 'idle', current: app.getVersion(), latest: null, notes: null, pageUrl: null, kind: null, sizeBytes: null, progress: 0, downloadNote: null, error: null, lastCheckedAt: null, supported: supported() }
+let status: UpdateStatus = { state: 'idle', current: app.getVersion(), latest: null, notes: null, pageUrl: null, kind: null, sizeBytes: null, progress: 0, downloadNote: null, error: null, errorCode: null, errorVars: null, logDir: null, lastCheckedAt: null, supported: supported() }
 let asset: Asset | null = null
 let file: string | null = null
 let busy = false
 /** Cancels the running download (the Cancel button). */
 let downloadCancel: AbortController | null = null
 /** Kept after a restart where the update didn't install, until it installs. */
-let failedInstall: string | null = null
+let failedInstall: UpdateFailure | null = null
 let lastSent = 0
 
 function set(patch: Partial<UpdateStatus>, now = true): UpdateStatus {
@@ -65,6 +67,16 @@ function set(patch: Partial<UpdateStatus>, now = true): UpdateStatus {
 
 export function updateStatus(): UpdateStatus {
   return status
+}
+
+/** The status fields for a failure (null: no error). The English message is for the log only; screens show the text for the code. */
+function failureFields(f: { code: string; message: string; vars?: Record<string, string> | null } | null, logDir: string | null = null): Pick<UpdateStatus, 'error' | 'errorCode' | 'errorVars' | 'logDir'> {
+  return { error: f?.message ?? null, errorCode: f?.code ?? null, errorVars: f?.vars ?? null, logDir: f ? logDir : null }
+}
+
+/** Writes an update problem to the app log (the person sees its code, the log has the English message). */
+function logFailure(f: { code: string; message: string }, op: string): void {
+  logEvent({ lvl: 'warn', area: 'update', code: f.code, op, err: new Error(f.message) })
 }
 
 const allowedDownload = (url: string): boolean => {
@@ -94,7 +106,7 @@ export async function checkForUpdate(): Promise<UpdateStatus> {
   if (!supported()) return set({ state: 'idle', supported: false })
   if (busy || status.state === 'downloading' || status.state === 'preparing' || status.state === 'installing') return status
   busy = true
-  set({ state: 'checking', error: failedInstall })
+  set({ state: 'checking', ...failureFields(failedInstall, failedInstall ? lastUpdateDir() : null) })
   try {
     const r = (await getJson(override() ?? LATEST)) as {
       tag_name?: string
@@ -107,7 +119,7 @@ export async function checkForUpdate(): Promise<UpdateStatus> {
     const lastCheckedAt = new Date().toISOString()
     if (!r || !r.tag_name || r.draft || r.prerelease || !newer(r.tag_name, app.getVersion())) {
       asset = null
-      return set({ state: 'none', error: null, latest: r?.tag_name?.replace(/^v/, '') ?? null, lastCheckedAt })
+      return set({ state: 'none', ...failureFields(null), latest: r?.tag_name?.replace(/^v/, '') ?? null, lastCheckedAt })
     }
     const kind = installKind()
     const found = kind ? pickAsset(r.assets ?? [], kind) : null
@@ -115,20 +127,23 @@ export async function checkForUpdate(): Promise<UpdateStatus> {
     asset = found && safeAssetName(found.name) && allowedDownload(found.browser_download_url) ? { name: found.name, url: found.browser_download_url, size: found.size, sha256: await checksum(r.assets ?? [], found.name) } : null
     // Downloaded before (e.g. "Later" after the download): ready again.
     const have = asset && existsSync(join(updatesDir(), asset.name)) && status.state === 'ready' && file
-    return set({ state: have ? 'ready' : 'available', error: failedInstall, latest: r.tag_name.replace(/^v/, ''), notes: r.body ?? null, pageUrl: r.html_url ?? null, kind: asset ? kind : null, sizeBytes: asset?.size ?? null, progress: have ? 1 : 0, lastCheckedAt })
+    return set({ state: have ? 'ready' : 'available', ...failureFields(failedInstall, failedInstall ? lastUpdateDir() : null), latest: r.tag_name.replace(/^v/, ''), notes: r.body ?? null, pageUrl: r.html_url ?? null, kind: asset ? kind : null, sizeBytes: asset?.size ?? null, progress: have ? 1 : 0, lastCheckedAt })
   } catch (err) {
-    return set({ state: 'error', error: err instanceof AppError ? err.message : 'Could not reach GitHub to look for updates.', lastCheckedAt: new Date().toISOString() })
+    const failure = err instanceof AppError ? err : new AppError('update.check_failed', 'Could not reach GitHub to look for updates.')
+    logFailure(failure, 'update.check')
+    return set({ state: 'error', ...failureFields(failure), lastCheckedAt: new Date().toISOString() })
   } finally {
     busy = false
   }
 }
 
-/** What the person is told when a download ends in `err`. */
-function downloadMessage(err: unknown): string {
-  if (!(err instanceof DownloadError)) return 'The download stopped. Check the connection and try again.'
-  if (err.code === 'stalled' || err.code === 'timeout') return 'The download stopped because no data came in. Check the connection and try again.'
-  if (err.code === 'network') return 'The download stopped. Check the connection and try again.'
-  return err.message
+/** Why a download ended in `err`: the code for the text the person gets, its values, and the English message for the log. */
+function downloadFailure(err: unknown): UpdateFailure {
+  if (!(err instanceof DownloadError)) return { code: 'update.download_stopped', vars: {}, message: 'The download stopped. Check the connection and try again.' }
+  if (err.code === 'checksum') return { code: 'update.download_checksum', vars: {}, message: err.message }
+  if (err.code === 'http') return { code: 'update.download_status', vars: { status: String(err.status ?? '') }, message: err.message }
+  if (err.code === 'stalled' || err.code === 'timeout') return { code: 'update.download_stopped', vars: {}, message: 'The download stopped because no data came in. Check the connection and try again.' }
+  return { code: 'update.download_stopped', vars: {}, message: err.code === 'network' ? 'The download stopped. Check the connection and try again.' : err.message }
 }
 
 export async function downloadUpdate(): Promise<UpdateStatus> {
@@ -144,7 +159,7 @@ export async function downloadUpdate(): Promise<UpdateStatus> {
   downloadCancel = cancel
   // Carries on from a part that is already on disk (an earlier try that stopped).
   const have = existsSync(partial) ? statSync(partial).size : 0
-  set({ state: 'downloading', progress: target.size && have ? Math.min(1, have / target.size) : 0, downloadNote: null, error: null })
+  set({ state: 'downloading', progress: target.size && have ? Math.min(1, have / target.size) : 0, downloadNote: null, ...failureFields(null) })
   try {
     await downloadFile({
       url: target.url,
@@ -163,10 +178,12 @@ export async function downloadUpdate(): Promise<UpdateStatus> {
   } catch (err) {
     if (err instanceof DownloadError && err.code === 'cancelled') {
       rmSync(partial, { force: true })
-      return set({ state: 'available', progress: 0, downloadNote: null, error: null })
+      return set({ state: 'available', progress: 0, downloadNote: null, ...failureFields(null) })
     }
     // A part that is on disk stays, so "Try again" carries on from it (a checksum that didn't match removes it).
-    return set({ state: 'error', downloadNote: null, error: downloadMessage(err) })
+    const failure = downloadFailure(err)
+    logFailure(failure, 'update.download')
+    return set({ state: 'error', downloadNote: null, ...failureFields(failure) })
   } finally {
     downloadCancel = null
   }
@@ -207,26 +224,47 @@ async function startUpdateHelper(msi: string, sha256: string): Promise<void> {
       updatesDir: updatesDir(),
       toVersion: status.latest ?? '',
       theme: dark ? 'dark' : 'light',
-      texts: updateTexts(getPrefs().language)
+      texts: updateTexts(getPrefs().language),
+      codes: Object.fromEntries(WINDOW_OUTCOMES.map((o) => [o, publicCode(updateFailure(o, '').code)]))
     })
   } catch (err) {
     throw new AppError('update.plan', err instanceof Error ? err.message : 'The update plan is not valid.')
   }
   if (!existsSync(plan.exe)) throw new AppError('update.plan', 'Kasboek’s program file was not found, so the update was not started. Kasboek was left open.')
+  // The logs of an earlier attempt are kept before this one replaces them.
+  keepLogs()
   // Nothing from an earlier attempt may count for this one.
   for (const f of [startedFile, startedFile + '.tmp', plan.result]) rmSync(f, { force: true })
-  copyFileSync(source, copy)
-  writeFileSync(planFile, JSON.stringify(plan))
+  try {
+    copyFileSync(source, copy)
+    writeFileSync(planFile, JSON.stringify(plan))
+  } catch (err) {
+    throw new AppError('update.helper_failed', `The update helper could not be prepared in ${updatesDir()}: ${err instanceof Error ? err.message : String(err)}`)
+  }
   const child = spawn(copy, ['--apply-update', planFile], { detached: true, stdio: 'ignore' })
-  let gone = false
-  child.once('error', () => (gone = true))
-  child.once('exit', () => (gone = true))
-  const outcome = await waitForHelperStart({ started: () => existsSync(startedFile), exited: () => gone, sleep: (ms) => new Promise((r) => setTimeout(r, ms)), now: Date.now })
+  // 'blocked': the helper could not be started at all (security software, a locked folder); 'exited': it ended before it took over.
+  let gone: 'blocked' | 'exited' | null = null
+  child.once('error', () => (gone ??= 'blocked'))
+  child.once('exit', () => (gone ??= 'exited'))
+  const outcome = await waitForHelperStart({ started: () => existsSync(startedFile), exited: () => gone !== null, sleep: (ms) => new Promise((r) => setTimeout(r, ms)), now: Date.now })
   if (outcome !== 'started') {
     if (outcome === 'timeout') child.kill()
-    throw new AppError('update.helper_failed', `The update could not be started, so Kasboek stays open and nothing was changed. Details are in ${join(updatesDir(), 'helper.log')}.`)
+    const details = `Kasboek stays open and nothing was changed. Details are in ${join(updatesDir(), 'helper.log')}.`
+    if (outcome === 'timeout') throw new AppError('update.helper_timeout', `The update helper did not take over in time. ${details}`)
+    if (gone === 'blocked') throw new AppError('update.helper_blocked', `The update helper could not be started. ${details}`)
+    throw new AppError('update.helper_exited', `The update helper ended before it took over. ${details}`)
   }
   child.unref()
+}
+
+/** Every Program Files folder this Windows has (32-bit, 64-bit and the one for the native processor). */
+const programFilesDirs = (): (string | undefined)[] => [process.env['ProgramFiles'], process.env['ProgramFiles(x86)'], process.env['ProgramW6432']]
+
+/** The installer of a per-machine install needs administrator rights: refused before anything is changed (see isPerMachineInstall). */
+function refusePerMachine(): void {
+  if (isPerMachineInstall(process.execPath, process.env['LOCALAPPDATA'], programFilesDirs())) {
+    throw new AppError('update.per_machine', `Kasboek is installed for all users of this computer (${dirname(process.execPath)}), which it can’t update by itself. Download the installer from ${RELEASES} and run it.`)
+  }
 }
 
 /**
@@ -259,16 +297,24 @@ async function install(): Promise<UpdateStatus> {
   try {
     return await prepareAndClose(file)
   } catch (err) {
-    set(installStep('fail', err instanceof AppError ? err.message : 'The update couldn’t be started.'))
-    throw err
+    const failure = err instanceof AppError ? err : new AppError('update.start_failed', `The update couldn’t be started: ${err instanceof Error ? err.message : String(err)}`)
+    logFailure(failure, 'update.install')
+    set({ ...installStep('fail', failure.message, { code: failure.code, vars: {} }), logDir: failure.code.startsWith('update.helper_') ? updatesDir() : null })
+    // A failure that isn't ours (a full disk, a locked file) reaches the person with the code for "couldn't be started".
+    throw err instanceof AppError ? err : failure
   }
 }
 
 async function prepareAndClose(downloaded: string): Promise<UpdateStatus> {
   // A copy of the data as it is now, in case the new version needs to be undone.
+  if (status.kind === 'msi') refusePerMachine()
   if (isUnlocked()) {
-    mkdirSync(paths.safetyDir, { recursive: true })
-    await writeTransfer(join(paths.safetyDir, `before-update-${stamp()}.${TRANSFER_EXTENSION}`), 'backup')
+    try {
+      mkdirSync(paths.safetyDir, { recursive: true })
+      await writeTransfer(join(paths.safetyDir, `before-update-${stamp()}.${TRANSFER_EXTENSION}`), 'backup')
+    } catch (err) {
+      throw new AppError('update.backup_failed', `The safety copy of the data could not be made, so the update was not started: ${err instanceof Error ? err.message : String(err)}`)
+    }
   }
   if (status.kind === 'dmg' || status.kind === 'deb') {
     const err = await shell.openPath(downloaded)
@@ -297,6 +343,12 @@ async function prepareAndClose(downloaded: string): Promise<UpdateStatus> {
  * helper gets the current status. After a start that closes Kasboek the guard stays on.
  */
 export const installUpdate = oneAtATime(install, (s) => s.state === 'installing', () => status)
+
+/** The folder with the update's logs, in the file manager: the one of this try, else the kept one of the last. Only these two folders; the caller gives no path. */
+export async function openUpdateLogs(): Promise<boolean> {
+  const dir = status.logDir ?? [updatesDir(), lastUpdateDir()].find((d) => existsSync(d))
+  return !!dir && (await shell.openPath(dir)) === ''
+}
 
 export function openReleasePage(): void {
   const url = status.pageUrl ?? RELEASES
@@ -349,10 +401,11 @@ function afterRestart(): void {
     // Started by hand while the installer still works: say nothing and touch nothing, the next start decides.
     if (updateMayStillBeRunning(version, app.getVersion(), result, at)) return
     keepLogs()
-    const message = failedUpdateMessage(version, app.getVersion(), result)
-    if (message) {
-      failedInstall = message
-      set({ state: 'error', latest: version, error: failedInstall })
+    const failure = failedUpdateMessage(version, app.getVersion(), result)
+    if (failure) {
+      failedInstall = failure
+      logFailure(failure, 'update.install')
+      set({ state: 'error', latest: version, ...failureFields(failure, lastUpdateDir()) })
       rmSync(pendingFile(), { force: true })
       return
     }

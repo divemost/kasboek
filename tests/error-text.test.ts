@@ -36,7 +36,7 @@ describe('which values an error text needs', () => {
     const i18n = i18next.createInstance()
     await i18n.init({ resources, lng: code, fallbackLng: { ...FALLBACKS, default: ['en'] }, interpolation: { escapeValue: false } })
     for (const withProvider of [true, false]) {
-      const vars = { ...errorVars(withProvider ? { name: 'Mistral', company: 'Mistral AI' } : null, i18n.t('ai.neutralName'), { kind: 'server', status: 500, message: 'boom' }), code: 'GEN-001' }
+      const vars = { ...errorVars(withProvider ? { name: 'Mistral', company: 'Mistral AI' } : null, i18n.t('ai.neutralName'), { kind: 'server', status: 500, message: 'boom' }), code: 'GEN-001', version: '0.12.0', exitCode: '1603' }
       for (const key of errorKeys) expect(i18n.t(`errors.${key}`, vars), `${code} errors.${key}`).not.toContain('{{')
     }
   })

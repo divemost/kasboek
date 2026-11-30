@@ -645,8 +645,13 @@ func (w *window) shine(dc uintptr, barX, barY, fillW, barH int32, base colorRef)
 
 // set is called by the update (the worker thread): the model changes and the window is told.
 func (w *window) set(s step, text string) {
+	w.change(func(m uiModel, now time.Time) uiModel { return m.to(s, text, now) })
+}
+
+// change replaces the model with what `f` makes of it and tells the window.
+func (w *window) change(f func(uiModel, time.Time) uiModel) {
 	w.mu.Lock()
-	w.model = w.model.to(s, text, time.Now())
+	w.model = f(w.model, time.Now())
 	h := w.hwnd
 	w.mu.Unlock()
 	if h != 0 {
@@ -663,9 +668,11 @@ func (w *window) logActivity(action string) {
 	w.model = w.model.withLog(action, time.Now())
 	w.mu.Unlock()
 }
-func (w *window) installing()     { w.set(stepInstalling, w.pl.text(textInstalling)) }
-func (w *window) starting()       { w.set(stepStarting, w.pl.text(textStarting)) }
-func (w *window) failed(m string) { w.set(stepFailed, m) }
+func (w *window) installing() { w.set(stepInstalling, w.pl.text(textInstalling)) }
+func (w *window) starting()   { w.set(stepStarting, w.pl.text(textStarting)) }
+func (w *window) failed(m, code string) {
+	w.change(func(model uiModel, now time.Time) uiModel { return model.to(stepFailed, m, now).withCode(code) })
+}
 
 // close gives the person time to read an error, then destroys the window and waits (at most a few
 // seconds) until its thread has ended. Calling it again does nothing.

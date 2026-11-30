@@ -51,13 +51,17 @@ describe('the error code registry', () => {
     expect(numbers).not.toContain(UNREGISTERED_CODE)
   })
 
-  it('numbers an area from 001 without gaps', () => {
+  it('numbers an area from 001 without gaps, except numbers Finora (the master registry) uses for itself', () => {
+    const finoraOnly: Record<string, number[]> = { UPD: [10, 11] }
     const byArea = new Map<string, number[]>()
     for (const c of REGISTERED_CODES) {
       const [area, n] = publicCode(c).split('-') as [string, string]
       byArea.set(area, [...(byArea.get(area) ?? []), Number(n)])
     }
-    for (const [area, ns] of byArea) expect(ns.sort((a, b) => a - b), area).toEqual(ns.map((_, i) => i + 1))
+    for (const [area, ns] of byArea) {
+      const reserved = finoraOnly[area] ?? []
+      expect([...ns, ...reserved].sort((a, b) => a - b), area).toEqual([...ns, ...reserved].map((_, i) => i + 1))
+    }
   })
 
   it('keeps GEN-000 for unregistered codes and GEN-001 for an operation that failed', () => {

@@ -3,10 +3,11 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { UpdateStatus } from '@shared/types'
 import { call } from '../lib/api'
+import { updateErrorMessage, withCodeLine } from '../lib/error-message'
 import { errText } from '../pages/auth/parts'
 import { Rich } from './AssistantPanel'
 import { useToast } from './Toast'
-import { Button, Modal } from './ui'
+import { Button, FormError, Modal } from './ui'
 
 export function useUpdate(): UpdateStatus | null {
   const [status, setStatus] = useState<UpdateStatus | null>(null)
@@ -47,6 +48,24 @@ export function UpdateButton() {
   )
 }
 
+/** The update's problem in the person's language, with its number, and the button for the log folder when the update left one. */
+export function UpdateError({ status }: { status: UpdateStatus }) {
+  const { t } = useTranslation()
+  const toast = useToast()
+  const message = updateErrorMessage(status)
+  if (!message) return null
+  return (
+    <div className="flex flex-col items-start gap-2">
+      <FormError>{withCodeLine(message)}</FormError>
+      {status.logDir && (
+        <Button size="sm" onClick={() => void call('update.openLogs').then((r) => r.ok || toast(t('settings.logFolderFailed'), 'error'), (e) => toast(errText(e), 'error'))}>
+          {t('settings.openLogFolder')}
+        </Button>
+      )}
+    </div>
+  )
+}
+
 function UpdateModal({ status, open, onClose }: { status: UpdateStatus; open: boolean; onClose: () => void }) {
   const { t } = useTranslation()
   const toast = useToast()
@@ -82,7 +101,7 @@ function UpdateModal({ status, open, onClose }: { status: UpdateStatus; open: bo
         {status.state === 'preparing' && <p className="flex items-center gap-2 font-medium"><RefreshCw size={14} className="animate-spin text-accent" />{t('update.preparing')}</p>}
         {status.state === 'installing' && <p className="flex items-center gap-2 font-medium"><RefreshCw size={14} className="animate-spin text-accent" />{t('update.installing')}</p>}
         {status.state === 'opened' && <p className="font-medium">{t(`update.opened.${status.kind}`)}</p>}
-        {status.error && <p className="text-negative">{status.error}</p>}
+        <UpdateError status={status} />
         {!status.kind && <p className="text-warning">{t('update.noFile')}</p>}
         <p className="text-xs text-muted">{t('update.safety')}</p>
 

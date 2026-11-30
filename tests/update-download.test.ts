@@ -214,6 +214,7 @@ describe('update download through the app', () => {
     const failed = await update.downloadUpdate()
     expect(failed.state).toBe('error')
     expect(failed.error).toMatch(/no data came in/)
+    expect(failed).toMatchObject({ errorCode: 'update.download_stopped', errorVars: {} })
     expect(failed.downloadNote).toBeNull()
     // The part stays on disk and the next try asks for the rest.
     expect(readdirSync(join(env.data, 'updates')).some((f) => f.endsWith('.partial'))).toBe(true)
