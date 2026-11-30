@@ -20,7 +20,7 @@ function Install-Msi([string]$msi, [string]$log) {
 
 $code = Install-Msi $OldMsi (Join-Path $work 'old.log')
 if ($code -ne 0) { Get-Content (Join-Path $work 'old.log') -Tail 60; throw "installing the old MSI exited with $code" }
-$bridgeExe = Get-ChildItem -Path $env:LOCALAPPDATA, $env:ProgramFiles -Recurse -Filter 'kasboek-mcp.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+$bridgeExe = Get-ChildItem -Path (Join-Path $env:LOCALAPPDATA 'Programs'), $env:ProgramFiles -Recurse -Filter 'kasboek-mcp.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
 if (-not $bridgeExe) { throw 'kasboek-mcp.exe was not installed' }
 $installDir = Split-Path (Split-Path $bridgeExe.FullName)
 Write-Host "Installed in $installDir"
