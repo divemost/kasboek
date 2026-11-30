@@ -536,6 +536,8 @@
     "insightsHint": "Dicas obtidas dos seus próprios dados, neste computador. Nada é enviado, a menos que carregue em «Obter dicas» e tenha aceitado: nesse caso o assistente recebe um breve resumo mascarado para as escrever.",
     "insightsRestore": "Mostrar novamente as dicas ocultas",
     "insightsRestored": "As dicas ocultas voltarão a ser mostradas.",
+    "warningNotices": "Mostrar avisos novos",
+    "warningNoticesHint": "Uma mensagem breve nesta janela quando um orçamento está quase gasto ou um saldo pode ficar negativo. Nunca uma notificação do sistema. Os avisos ficam sempre no resumo.",
     "minutes_one": "Após {{count}} minuto",
     "minutes_other": "Após {{count}} minutos",
     "encryptionHint": "Os dados do seu orçamento estão encriptados no disco.",
@@ -1215,6 +1217,11 @@
     "budgetNear": "{{name}}: {{pct}}% do orçamento usado ({{spent}} de {{budget}}).",
     "budgetOver": "{{name}}: orçamento ultrapassado ({{spent}} de {{budget}}).",
     "balance": "{{name}} pode ficar negativo antes de {{date}}: {{lowest}} depois de {{due}} de custos fixos por pagar."
+  },
+  "notices": {
+    "show": "Mostrar",
+    "new_one": "1 aviso novo",
+    "new_other": "{{count}} avisos novos"
   },
   "goals": {
     "title": "Objetivos de poupança",

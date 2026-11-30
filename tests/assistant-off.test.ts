@@ -26,7 +26,7 @@ vi.mock('electron', () => ({
   shell: {},
   powerMonitor: { on: vi.fn() }
 }))
-vi.mock('../src/main/tray', () => ({ syncTray: vi.fn() }))
+vi.mock('../src/main/tray', () => ({ syncTray: vi.fn(), setTrayWarnings: vi.fn() }))
 vi.mock('../src/main/splash', () => ({ splashStep: vi.fn() }))
 vi.mock('../src/main/session', () => ({
   db: () => state.db,

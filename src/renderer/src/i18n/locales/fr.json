@@ -536,6 +536,8 @@
     "insightsHint": "Des conseils tirés de vos propres données, sur cet ordinateur. Rien n’est envoyé sauf si vous appuyez sur « Obtenir des conseils » et l’avez accepté : l’assistant reçoit alors un court résumé masqué pour les rédiger.",
     "insightsRestore": "Réafficher les conseils masqués",
     "insightsRestored": "Les conseils masqués seront de nouveau affichés.",
+    "warningNotices": "Afficher les nouvelles alertes",
+    "warningNoticesHint": "Un court message dans cette fenêtre quand un budget est presque épuisé ou qu’un solde risque de passer sous zéro. Jamais une notification du système. Les alertes restent de toute façon sur l’aperçu.",
     "minutes_one": "Après {{count}} minute",
     "minutes_other": "Après {{count}} minutes",
     "encryptionHint": "Les données de votre budget sont chiffrées sur le disque.",
@@ -1215,6 +1217,11 @@
     "budgetNear": "{{name}} : {{pct}} % du budget utilisé ({{spent}} sur {{budget}}).",
     "budgetOver": "{{name}} : budget dépassé ({{spent}} sur {{budget}}).",
     "balance": "{{name}} pourrait passer sous zéro avant le {{date}} : {{lowest}} après {{due}} de frais fixes à venir."
+  },
+  "notices": {
+    "show": "Afficher",
+    "new_one": "1 nouvelle alerte",
+    "new_other": "{{count}} nouvelles alertes"
   },
   "goals": {
     "title": "Objectifs d’épargne",

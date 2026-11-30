@@ -5,9 +5,11 @@ import { MAX_TOASTS, addToast, reportableCode, toastStays, type ToastLike } from
 const toast = (id: number, message: string, tone: ToastLike['tone'] = 'error', action?: unknown): ToastLike => ({ id, tone, message, action })
 
 describe('toasts', () => {
-  it('keeps an error with a button until it is closed, and lets the others go', () => {
+  it('keeps an error or warning with a button until it is closed, and lets the others go', () => {
     expect(toastStays(toast(1, 'x', 'error', {}))).toBe(true)
     expect(toastStays(toast(1, 'x', 'error'))).toBe(false)
+    expect(toastStays(toast(1, 'x', 'warning', {}))).toBe(true)
+    expect(toastStays(toast(1, 'x', 'warning'))).toBe(false)
     expect(toastStays(toast(1, 'x', 'success', {}))).toBe(false)
   })
 

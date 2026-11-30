@@ -76,7 +76,7 @@ export function PageHeader({ title, subtitle, action }: { title: ReactNode; subt
   return (
     <header className="mb-8 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
       <div>
-        <h1 className="font-serif text-[30px] leading-tight font-medium tracking-[-0.01em]">{title}</h1>
+        <h1 tabIndex={-1} className="font-serif focus:outline-none text-[30px] leading-tight font-medium tracking-[-0.01em]">{title}</h1>
         {subtitle && <p className="mt-1 text-muted">{subtitle}</p>}
       </div>
       {action}
@@ -234,17 +234,22 @@ export function Segmented<T extends string>({
   )
 }
 
-export function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+/** The id of the hint of the Row a control is in, so the control can be described by it. */
+export const HintIdContext = createContext<string | undefined>(undefined)
+
+export function Switch({ checked, onChange, label, describedBy }: { checked: boolean; onChange: (v: boolean) => void; label: string; describedBy?: string }) {
+  const hintId = useContext(HintIdContext)
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
       aria-label={label}
+      aria-describedby={describedBy ?? hintId}
       onClick={() => onChange(!checked)}
       className={cx(
         'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors',
-        checked ? 'bg-accent' : 'bg-border-strong'
+        checked ? 'bg-accent' : 'bg-input-border'
       )}
     >
       <span

@@ -536,6 +536,8 @@
     "insightsHint": "Consejos sacados de tus propios datos, en este ordenador. No se envía nada salvo que pulses «Obtener consejos» y lo hayas aceptado: entonces el asistente recibe un breve resumen enmascarado para escribirlos.",
     "insightsRestore": "Volver a mostrar los consejos ocultos",
     "insightsRestored": "Los consejos ocultos volverán a mostrarse.",
+    "warningNotices": "Mostrar avisos nuevos",
+    "warningNoticesHint": "Un mensaje breve en esta ventana cuando un presupuesto casi se ha gastado o un saldo podría quedar en negativo. Nunca una notificación del sistema. Los avisos se quedan en el resumen en cualquier caso.",
     "minutes_one": "Tras {{count}} minuto",
     "minutes_other": "Tras {{count}} minutos",
     "encryptionHint": "Los datos de tu presupuesto están cifrados en el disco.",
@@ -1215,6 +1217,11 @@
     "budgetNear": "{{name}}: {{pct}} % del presupuesto usado ({{spent}} de {{budget}}).",
     "budgetOver": "{{name}}: presupuesto superado ({{spent}} de {{budget}}).",
     "balance": "{{name}} podría quedar en negativo antes del {{date}}: {{lowest}} tras {{due}} de gastos fijos pendientes."
+  },
+  "notices": {
+    "show": "Mostrar",
+    "new_one": "1 aviso nuevo",
+    "new_other": "{{count}} avisos nuevos"
   },
   "goals": {
     "title": "Metas de ahorro",

@@ -535,6 +535,8 @@
     "insightsHint": "Tipps aus deinen eigenen Daten, auf diesem Computer. Es wird nichts gesendet, außer du drückst „Tipps holen“ und hast zugestimmt: Dann erhält der Assistent eine kurze, maskierte Zusammenfassung, um sie zu schreiben.",
     "insightsRestore": "Ausgeblendete Tipps wieder anzeigen",
     "insightsRestored": "Ausgeblendete Tipps werden wieder angezeigt.",
+    "warningNotices": "Neue Warnungen anzeigen",
+    "warningNoticesHint": "Eine kurze Nachricht in diesem Fenster, wenn ein Budget fast aufgebraucht ist oder ein Kontostand ins Minus gehen könnte. Nie eine Systembenachrichtigung. Die Warnungen bleiben in jedem Fall auf der Übersicht.",
     "minutes_one": "Nach {{count}} Minute",
     "minutes_other": "Nach {{count}} Minuten",
     "encryptionHint": "Deine Budgetdaten sind auf der Festplatte verschlüsselt.",
@@ -1214,6 +1216,11 @@
     "budgetNear": "{{name}}: {{pct}} % des Budgets verbraucht ({{spent}} von {{budget}}).",
     "budgetOver": "{{name}}: Budget überschritten ({{spent}} von {{budget}}).",
     "balance": "{{name}} könnte vor dem {{date}} ins Minus gehen: {{lowest}} nach {{due}} noch fälligen Fixkosten."
+  },
+  "notices": {
+    "show": "Anzeigen",
+    "new_one": "1 neue Warnung",
+    "new_other": "{{count}} neue Warnungen"
   },
   "goals": {
     "title": "Sparziele",

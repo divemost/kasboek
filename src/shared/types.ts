@@ -194,6 +194,10 @@ export interface Settings {
    * differs in any field, or is from an older list of what is sent, counts as not agreed.
    */
   aiCheckConsent: { provider: string; baseUrl: string; model: string; version: number; at: string } | null
+  /** Show a short in-app message, a dot on Overview and a tray line for new warnings (budgets, balances). Never a system notification. */
+  warningNotices: boolean
+  /** Keys of the warnings (see core/alerts) the person has already seen; only keys that are still current are kept. Not changeable through settings.update. */
+  seenWarnings: string[]
 }
 
 /** Something the assistant remembers between conversations. */

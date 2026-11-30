@@ -25,7 +25,7 @@ function report(p: Promise<string | null>): void {
     if (file) {
       dirty = false
       lastRun = Date.now()
-      broadcast({ type: 'backup.completed', file })
+      broadcast({ type: 'backup.completed', file, automatic: true })
     }
   }).catch((err: unknown) => {
     logEvent({ lvl: 'warn', area: 'backup', code: errorCodeOf(err), op: 'backup.run', err })

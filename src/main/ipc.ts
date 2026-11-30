@@ -19,7 +19,9 @@ import { milestoneLine, opWaitsForSession, stepForMilestone } from './startup-pl
 import { paths } from './paths'
 import { nativeTexts } from './native-texts'
 import { getPrefs, updatePrefs } from './prefs'
-import { syncTray } from './tray'
+import { setTrayWarnings, syncTray } from './tray'
+import { refreshNotices } from './notices'
+import { markWarningsSeen, unseenWarnings } from '@core/notices'
 import { defaultCategoryNames } from './i18n-categories'
 import { localizeDefaultCategories } from '@core/finance'
 import { forgetFacts, insightsView } from '@core/insights'
@@ -270,7 +272,28 @@ const desktopOps: OpTable = {
     handler: (ctx, patch) => {
       const next = coreOps['settings.update']!.handler(ctx, patch) as ReturnType<typeof getSettings>
       if (patch.assistantEnabled === false) stopAssistant()
+      if (patch.warningNotices !== undefined) refreshNotices()
       return next
+    }
+  },
+
+  // For the page's toast and dot; the tray line follows the same count. Not offered to an assistant.
+  'notices.unseen': {
+    mutates: false,
+    assistant: false,
+    handler: ({ db }) => {
+      const alerts = unseenWarnings(db)
+      setTrayWarnings(alerts.length)
+      return alerts
+    }
+  },
+  'notices.markSeen': {
+    mutates: false,
+    assistant: false,
+    handler: ({ db }, { keys }) => {
+      const alerts = markWarningsSeen(db, keys)
+      setTrayWarnings(alerts.length)
+      return alerts
     }
   },
 
@@ -769,6 +792,7 @@ async function dispatchOp(name: OpName, input: unknown, actor: OpContext['actor'
 /** Work that waits for the database: due backups and, when switched on, fresh exchange rates. */
 function afterUnlock(): void {
   backupAfterUnlock()
+  refreshNotices()
   void syncService
     .get()
     .then((sync) => sync.runSync())
@@ -783,7 +807,10 @@ let changeTimer: NodeJS.Timeout | null = null
 function notifyChanged(actor: OpContext['actor']): void {
   if (session.isUnlocked()) forgetFacts(session.db())
   if (changeTimer) clearTimeout(changeTimer)
-  changeTimer = setTimeout(() => session.broadcast({ type: 'data.changed', actor }), 50)
+  changeTimer = setTimeout(() => {
+    session.broadcast({ type: 'data.changed', actor })
+    refreshNotices()
+  }, 50)
 }
 
 /** Only our own page may call operations; never a page that got navigated to. */
