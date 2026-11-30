@@ -1,4 +1,4 @@
-import { CheckCircle2, AlertCircle } from 'lucide-react'
+import { CheckCircle2, AlertCircle, AlertTriangle } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { codeIn } from '@shared/error-codes'
 import { addToast, reportableCode, toastStays, type ToastTone } from '@shared/toast-list'
@@ -7,7 +7,7 @@ import { X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { fallbackFocus, openReport, rememberFocusBeforeToast } from '../lib/report'
 import { modalIsOpen } from './ui'
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useId, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 
 type Tone = ToastTone
 /** A button in the toast, e.g. "Show". */
@@ -25,6 +25,16 @@ interface Toast {
 const Ctx = createContext<(message: string, tone?: Tone, action?: ToastAction) => void>(() => {})
 
 const stays = toastStays
+
+/** After a toast's button moved the person to another page: focus goes to that page's heading (it may still be loading), else the page's main area. */
+function focusNewPage(tries = 0): void {
+  const h1 = document.querySelector<HTMLElement>('main h1')
+  if (h1) {
+    h1.tabIndex = -1
+    h1.focus()
+  } else if (tries < 10) setTimeout(() => focusNewPage(tries + 1), 50)
+  else fallbackFocus()?.focus()
+}
 const lifetime = (t: Toast): number => (t.tone === 'error' || t.action ? 7000 : 3500)
 
 /** One toast. Its time starts over whenever the pointer or keyboard focus leaves it, and stands still while either is on it. */
@@ -32,6 +42,7 @@ function ToastItem({ toast, onClose }: { toast: Toast; onClose: () => void }) {
   const { t } = useTranslation()
   const [held, setHeld] = useState(false)
   const box = useRef<HTMLDivElement>(null)
+  const messageId = useId()
   useEffect(() => {
     if (held || stays(toast)) return
     const timer = setTimeout(onClose, lifetime(toast))
@@ -49,17 +60,23 @@ function ToastItem({ toast, onClose }: { toast: Toast; onClose: () => void }) {
     >
       {toast.tone === 'success' ? (
         <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-accent" />
+      ) : toast.tone === 'warning' ? (
+        <AlertTriangle size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-warning" />
       ) : (
         <AlertCircle size={16} className="mt-0.5 shrink-0 text-negative" />
       )}
-      <span className="selectable whitespace-pre-line">{toast.message}</span>
+      <span id={messageId} className="selectable whitespace-pre-line">{toast.message}</span>
       {toast.action && (
         <button
           type="button"
+          aria-describedby={messageId}
           className="font-medium text-accent hover:underline"
           onClick={() => {
+            // The button is about to disappear: focus must not fall to the page's top.
+            const hadFocus = box.current?.contains(document.activeElement) ?? false
             toast.action!.onClick()
             onClose()
+            if (hadFocus) setTimeout(focusNewPage, 0)
           }}
         >
           {toast.action.label}

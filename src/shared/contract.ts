@@ -288,7 +288,7 @@ export const contract = {
 
   /* ----- Data ----- */
   'settings.get': { input: empty, output: out<Settings>() },
-  'settings.update': { input: z.object({ currency, fxAutoUpdate: z.boolean(), hideAccountNumbers: z.boolean(), assistantEnabled: z.boolean() }).partial().strict(), output: out<Settings>() },
+  'settings.update': { input: z.object({ currency, fxAutoUpdate: z.boolean(), hideAccountNumbers: z.boolean(), assistantEnabled: z.boolean(), warningNotices: z.boolean() }).partial().strict(), output: out<Settings>() },
 
   /* ----- Net worth, investments, year ----- */
   'networth.summary': {
@@ -528,6 +528,8 @@ export const contract = {
     input: empty,
     output: out<Alert[]>()
   },
+  'notices.unseen': { input: empty, output: out<Alert[]>() },
+  'notices.markSeen': { input: z.object({ keys: z.array(z.string().max(200)).max(200) }).strict(), output: out<Alert[]>() },
   'summary.review': {
     description: 'Facts for a review of one month (YYYY-MM): income and spending against the average of the three months before, each spending category against its average (biggest change first), budgets that went over, and payments that stand out (far above what that payee usually costs, or a large first payment). All in cents of the main currency.',
     input: z.object({ month }).strict(),
@@ -778,7 +780,8 @@ export interface KasboekBridge {
 }
 
 export type AppEvent =
-  | { type: 'backup.completed'; file: string }
+  /** `automatic`: made by the schedule, not by the person (no toast; the Backups page just refreshes). */
+  | { type: 'backup.completed'; file: string; automatic?: boolean }
   | { type: 'backup.failed'; code: string }
   | { type: 'auth.locked'; reason: 'user' | 'idle' | 'system' }
   | { type: 'auth.refresh' }
@@ -786,6 +789,8 @@ export type AppEvent =
   | { type: 'import.updated' }
   | { type: 'insights.updated'; month: string }
   | { type: 'settings.changed' }
+  /** The tray asks for the Overview. */
+  | { type: 'notices.show' }
   | { type: 'update.changed'; status: UpdateStatus }
   | { type: 'import.checkProgress'; sessionId: string; groupsDone: number; groupsTotal: number; partsTotal: number }
   | { type: 'import.pdfProgress'; page: number; pages: number }

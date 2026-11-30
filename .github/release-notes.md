@@ -17,11 +17,13 @@ Everything in 0.23.0 is included. Kasboek still only gets fixes from here on, an
   - Every update problem has a clear, translated message and a code.
   - The logs of a failed try are kept.
   - An install “for all users” (in Program Files) is detected, and you are pointed to the installer.
-- Failed automatic backups now say why.
+- Failed automatic backups now say why. A saved automatic backup no longer shows a message; Settings → Backups shows the last one.
+- New warnings (a budget nearly spent, a balance that may go below zero) now show inside Kasboek: a short message, a dot on Overview and a line in the tray menu. They are shown once, also after a restart, and can be turned off in Settings → General.
 - Small windows and zoom, and the keyboard in dialogs and messages, work better.
 - Serif type is now used only for large titles, which makes small text easier to read.
 
 **Privacy**
+- System notifications are gone: nothing pops up outside the app, and Kasboek makes no sound for warnings.
 - Nothing new leaves your computer. The log stays on this computer, and a problem report is only shared if you choose to share it.
 
 If the in-app update fails, download the installer from the releases page and run it.

@@ -32,7 +32,9 @@ export const DEFAULT_SETTINGS: Settings = {
   pageContextEnabled: true,
   hideAccountNumbers: true,
   aiInsightsConsent: null,
-  aiCheckConsent: null
+  aiCheckConsent: null,
+  warningNotices: true,
+  seenWarnings: []
 }
 
 export function getSettings(db: Db): Settings {

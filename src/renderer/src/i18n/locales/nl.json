@@ -535,6 +535,8 @@
     "insightsHint": "Tips uit je eigen gegevens, op deze computer. Er wordt niets verstuurd, tenzij je op “Tips halen” drukt en daarmee akkoord ging: dan krijgt de assistent een korte, afgeschermde samenvatting om ze te schrijven.",
     "insightsRestore": "Verborgen tips opnieuw tonen",
     "insightsRestored": "Verborgen tips worden weer getoond.",
+    "warningNotices": "Nieuwe waarschuwingen tonen",
+    "warningNoticesHint": "Een kort bericht in dit venster als een budget bijna op is of een saldo onder nul kan gaan. Nooit een systeemmelding. De waarschuwingen blijven hoe dan ook op het overzicht staan.",
     "minutes_one": "Na {{count}} minuut",
     "minutes_other": "Na {{count}} minuten",
     "encryptionHint": "Je budgetgegevens zijn versleuteld op de schijf.",
@@ -1214,6 +1216,11 @@
     "budgetNear": "{{name}}: {{pct}}% van het budget gebruikt ({{spent}} van {{budget}}).",
     "budgetOver": "{{name}}: over het budget ({{spent}} van {{budget}}).",
     "balance": "{{name}} kan voor {{date}} onder nul gaan: {{lowest}} na {{due}} aan vaste kosten die nog komen."
+  },
+  "notices": {
+    "show": "Tonen",
+    "new_one": "1 nieuwe waarschuwing",
+    "new_other": "{{count}} nieuwe waarschuwingen"
   },
   "goals": {
     "title": "Spaardoelen",
