@@ -1364,7 +1364,8 @@
       "disconnecting": "A desligar o Claude do Kasboek…",
       "stillWorking": "O Windows Installer ainda está a trabalhar (pode demorar vários minutos).",
       "noProgress": "Nada de novo há um minuto. Se uma aplicação do Claude estiver aberta, fechá-la pode ajudar.",
-      "slow": "Demora muito? Descarregue-o a partir da página da versão:"
+      "slow": "Demora muito? Descarregue-o a partir da página da versão:",
+      "failedNext": "O Kasboek abre novamente e explica o que fazer (código {{code}})."
     },
     "opened": {
       "dmg": "Arraste o Kasboek para Aplicações e escolha Substituir. Depois feche o Kasboek e volte a abri-lo.",
@@ -1651,7 +1652,27 @@
     "update_open": "A atualização foi descarregada, mas não foi possível abri-la. Abra você mesmo o ficheiro descarregado ou descarregue-o novamente.",
     "update_plan": "Não foi possível preparar a atualização, por isso não foi iniciada. Descarregue a nova versão na página de versões e instale-a você mesmo.",
     "unknown": "Algo correu mal. Tente novamente. Se continuar a acontecer, envie um relatório do problema.",
-    "codeLine": "Código: {{code}}"
+    "codeLine": "Código: {{code}}",
+    "update_helper_blocked": "Não foi possível iniciar a atualização: o Windows ou um programa de segurança bloqueou o assistente de atualização. Nada foi alterado. Tente novamente ou descarregue a nova versão na página de versões e instale-a você mesmo.",
+    "update_helper_exited": "O assistente de atualização parou logo após iniciar. Nada foi alterado. Tente novamente ou descarregue a nova versão na página de versões e instale-a você mesmo. A pasta do registo tem mais detalhes.",
+    "update_helper_timeout": "O assistente de atualização não respondeu a tempo. Nada foi alterado. Tente novamente ou descarregue a nova versão na página de versões e instale-a você mesmo. A pasta do registo tem mais detalhes.",
+    "update_backup_failed": "Não foi possível criar a cópia de segurança dos seus dados, por isso a atualização não foi iniciada e nada foi alterado. Verifique se o disco tem espaço livre e tente novamente.",
+    "update_start_failed": "Não foi possível iniciar a atualização. Nada foi alterado. Tente novamente ou descarregue a nova versão na página de versões e instale-a você mesmo.",
+    "update_per_machine": "Esta aplicação está instalada para todos os utilizadores deste computador, por isso não se consegue atualizar sozinha. Descarregue o instalador na página de versões e execute-o.",
+    "update_msi_cancelled": "A atualização para {{version}} foi cancelada. Tente novamente ou descarregue o instalador na página de versões.",
+    "update_msi_busy": "Estava a decorrer outra instalação, por isso a atualização para {{version}} não foi instalada. Tente novamente quando terminar.",
+    "update_msi_blocked": "O Windows não permite que este computador instale a atualização para {{version}} (uma política bloqueia-a). Pergunte a quem gere este computador.",
+    "update_not_closed": "A aplicação não fechou a tempo, por isso a atualização para {{version}} não foi instalada. Tente novamente ou descarregue o instalador na página de versões.",
+    "update_install_checksum": "O ficheiro de atualização da {{version}} não coincidia com a sua soma de verificação e não foi instalado. Tente novamente ou descarregue o instalador na página de versões.",
+    "update_reboot": "A atualização para {{version}} precisa que o Windows reinicie para ficar concluída.",
+    "update_msi_failed": "Não foi possível instalar a atualização para {{version}} (código do Windows Installer {{exitCode}}). Tente novamente ou descarregue o instalador na página de versões. A pasta do registo tem mais detalhes.",
+    "update_msi_timeout": "O Windows Installer demorou demasiado, por isso a atualização para {{version}} foi interrompida. Tente novamente ou descarregue o instalador na página de versões. A pasta do registo tem mais detalhes.",
+    "update_no_result": "A atualização para {{version}} não deixou nenhum resultado e provavelmente não terminou. Tente novamente ou descarregue o instalador na página de versões. A pasta do registo tem mais detalhes.",
+    "update_version_unchanged": "A atualização para {{version}} indicou sucesso, mas a versão antiga continua a funcionar. Tente novamente ou descarregue o instalador na página de versões. A pasta do registo tem mais detalhes.",
+    "update_check_failed": "Ao procurar atualizações, não foi possível contactar o GitHub. Verifique a sua ligação à internet e tente novamente mais tarde.",
+    "update_download_stopped": "A descarga parou. Verifique a sua ligação à internet e tente novamente.",
+    "update_download_status": "A descarga falhou (o servidor respondeu {{status}}). Tente novamente mais tarde ou descarregue o ficheiro na página de versões.",
+    "update_download_checksum": "O ficheiro descarregado não coincidia com a sua soma de verificação e foi eliminado. Tente novamente."
   },
   "insights": {
     "title": "Sugestões",
@@ -1765,5 +1786,28 @@
     "copyFailed": "Não foi possível copiar o relatório.",
     "openFailed": "Não foi possível abrir o navegador.",
     "reportThis": "Comunicar este problema"
+  },
+  "native": {
+    "startup64": "Este programa precisa de uma versão de 64 bits do Windows, macOS ou Linux.",
+    "startFailed": "Não foi possível iniciar o programa.",
+    "dialog": {
+      "saveLog": "Guardar o registo",
+      "saveReport": "Guardar o relatório",
+      "exportData": "Exportar os seus dados",
+      "importData": "Importar um ficheiro de exportação",
+      "backupFolder": "Escolher uma pasta de cópia de segurança",
+      "syncCreate": "Escolher uma pasta para sincronizar",
+      "syncJoin": "Escolher a pasta de sincronização a que quer aderir",
+      "syncHere": "Escolher a pasta de sincronização neste computador",
+      "textFiles": "Texto",
+      "exportFiles": "Ficheiro de exportação"
+    },
+    "device": {
+      "setup": "Configurar Kasboek",
+      "unlock": "Desbloquear Kasboek",
+      "erase": "Apagar Kasboek",
+      "confirm": "Confirme que é você",
+      "enable": "Usar o Windows Hello ou o Touch ID para Kasboek"
+    }
   }
 }

@@ -27,7 +27,7 @@ const (
 	waitingBar     = 0.1
 	installBarMax  = 0.9
 	// What the person gets to read when the update did not go in.
-	failedShown = 5 * time.Second
+	failedShown = 12 * time.Second
 	// The window has this long to show up, else the update runs with Windows Installer's own dialog.
 	windowStartTimeout = 2 * time.Second
 	shineCycle         = 1300 * time.Millisecond
@@ -81,6 +81,7 @@ type uiModel struct {
 	text   string
 	since  time.Time
 	frozen float64 // the bar when the update failed
+	code   string  // the public code of the failure, for the last line
 	// The install log: when it last changed, and the Windows Installer action it names.
 	lastLog time.Time
 	action  string
@@ -122,6 +123,9 @@ func elapsedText(d time.Duration) string {
 // the honest version of it (see movingAfter).
 func (m uiModel) viewAt(now time.Time, pl updatePlan) view {
 	v := view{progress: m.progress(now), text: m.text}
+	if m.step == stepFailed && m.code != "" {
+		v.detail = pl.failedNext(m.code)
+	}
 	if m.step != stepInstalling {
 		return v
 	}
@@ -183,6 +187,14 @@ func (m uiModel) to(s step, text string, now time.Time) uiModel {
 	return uiModel{step: s, text: text, since: now, frozen: frozen}
 }
 
+// withCode records the code of a failure; only a failed step has one.
+func (m uiModel) withCode(code string) uiModel {
+	if m.step == stepFailed {
+		m.code = code
+	}
+	return m
+}
+
 // colorRef is a Windows COLORREF: 0x00BBGGRR.
 type colorRef uint32
 
@@ -224,6 +236,7 @@ const (
 	textStillWorking
 	textNoProgress
 	textSlow
+	textFailedNext
 )
 
 // Used when the plan has no text (an empty one must not leave the window blank).
@@ -239,6 +252,7 @@ var fallbackTexts = map[textKey]string{
 	textStillWorking:  "Windows Installer is still working (this can take several minutes).",
 	textNoProgress:    "Nothing new for a minute. If a Claude app is open, closing it may help.",
 	textSlow:          "Taking long? Download it from the release page:",
+	textFailedNext:    "Kasboek opens again and explains what to do (code {{code}}).",
 }
 
 // text is the plan's text for a step, or the English one when the plan has none. {{version}} (or
@@ -266,12 +280,19 @@ func (pl updatePlan) text(k textKey) string {
 		raw = pl.Texts.NoProgress
 	case textSlow:
 		raw = pl.Texts.Slow
+	case textFailedNext:
+		raw = pl.Texts.FailedNext
 	}
 	if strings.TrimSpace(raw) == "" {
 		raw = fallbackTexts[k]
 	}
 	raw = strings.NewReplacer("{{version}}", pl.ToVersion, "{version}", pl.ToVersion).Replace(raw)
 	return strings.Join(strings.Fields(raw), " ")
+}
+
+// failedNext is the last line of a failure, with the public code of what went wrong.
+func (pl updatePlan) failedNext(code string) string {
+	return strings.NewReplacer("{{code}}", code, "{code}", code).Replace(pl.text(textFailedNext))
 }
 
 // A window is a nicety: whatever goes wrong in it must never stop the install or the relaunch.
@@ -286,13 +307,13 @@ func guard(name string, f func()) {
 	f()
 }
 
-func (g guardedUI) waiting()             { guard("waiting", g.inner.waiting) }
-func (g guardedUI) disconnecting()       { guard("disconnecting", g.inner.disconnecting) }
-func (g guardedUI) installing()          { guard("installing", g.inner.installing) }
-func (g guardedUI) starting()            { guard("starting", g.inner.starting) }
-func (g guardedUI) failed(m string)      { guard("failed", func() { g.inner.failed(m) }) }
-func (g guardedUI) logActivity(a string) { guard("logActivity", func() { g.inner.logActivity(a) }) }
-func (g guardedUI) close()               { guard("close", g.inner.close) }
+func (g guardedUI) waiting()              { guard("waiting", g.inner.waiting) }
+func (g guardedUI) disconnecting()        { guard("disconnecting", g.inner.disconnecting) }
+func (g guardedUI) installing()           { guard("installing", g.inner.installing) }
+func (g guardedUI) starting()             { guard("starting", g.inner.starting) }
+func (g guardedUI) failed(m, code string) { guard("failed", func() { g.inner.failed(m, code) }) }
+func (g guardedUI) logActivity(a string)  { guard("logActivity", func() { g.inner.logActivity(a) }) }
+func (g guardedUI) close()                { guard("close", g.inner.close) }
 
 // uiStarter shows the update window, or says why it can't.
 type uiStarter func(pl updatePlan) (ui, error)

@@ -5,7 +5,7 @@ import { Button, Card, CardHeader, Switch } from '../../components/ui'
 import { call } from '../../lib/api'
 import { formatDateTime } from '../../lib/format'
 import { useSettings } from '../../lib/settings'
-import { useUpdate } from '../../components/Update'
+import { UpdateError, useUpdate } from '../../components/Update'
 import { openReport } from '../../lib/report'
 import { startTour } from '../../components/Tour'
 import { Row } from './Row'
@@ -54,7 +54,7 @@ function UpdateRow() {
     : u.state === 'checking'
       ? t('update.checking')
       : u.state === 'error'
-        ? u.error
+        ? <UpdateError status={u} />
         : u.state === 'none'
           ? t('update.upToDate', { when })
           : u.latest && u.state !== 'idle'

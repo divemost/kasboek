@@ -3,7 +3,7 @@ import { LANGUAGE_CODES } from '@shared/languages'
 import { BY_LANGUAGE, UPDATE_TEXT_KEYS, updateTexts } from '../src/main/update-texts'
 
 describe('texts of the Windows update window', () => {
-  it('has all six texts, filled in, for every language', () => {
+  it('has all the texts, filled in, for every language', () => {
     for (const code of LANGUAGE_CODES) {
       const texts = updateTexts(code)
       expect(Object.keys(texts).sort(), code).toEqual([...UPDATE_TEXT_KEYS].sort())
@@ -26,11 +26,12 @@ describe('texts of the Windows update window', () => {
     expect(updateTexts('')).toEqual(updateTexts('en'))
   })
 
-  it('leaves {{version}} for the helper, and only in the installing text', () => {
+  it('leaves {{version}} and {{code}} for the helper, and only in the installing and last-line texts', () => {
     for (const code of LANGUAGE_CODES) {
       const texts = updateTexts(code)
       expect(texts.installing, code).toContain('{{version}}')
-      for (const key of UPDATE_TEXT_KEYS.filter((k) => k !== 'installing')) expect(texts[key], `${code} ${key}`).not.toContain('{{')
+      expect(texts.failedNext, code).toContain('{{code}}')
+      for (const key of UPDATE_TEXT_KEYS.filter((k) => k !== 'installing' && k !== 'failedNext')) expect(texts[key], `${code} ${key}`).not.toContain('{{')
     }
   })
 })

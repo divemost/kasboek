@@ -56,7 +56,9 @@ export interface UpdatePlan {
   result: string
   toVersion: string
   theme: 'light' | 'dark'
-  texts: { waiting: string; installing: string; starting: string; failed: string; cancelled: string; notClosed: string; disconnecting: string; stillWorking: string; noProgress: string; slow: string }
+  texts: { waiting: string; installing: string; starting: string; failed: string; cancelled: string; notClosed: string; disconnecting: string; stillWorking: string; noProgress: string; slow: string; failedNext: string }
+  /** The public code (AREA-NNN) for each outcome in WINDOW_OUTCOMES, for the window's last line. */
+  codes: Record<string, string>
 }
 
 export interface UpdatePlanInput extends Omit<UpdatePlan, 'v'> {
@@ -84,11 +86,11 @@ export function buildUpdatePlan(o: UpdatePlanInput): UpdatePlan {
   // The helper checks the same again; here a bad plan is caught before Kasboek closes. The installed Kasboek has no start arguments, and a development run (electron.exe) can't be updated.
   if (win32.basename(o.exe).toLowerCase() !== 'kasboek.exe') throw new Error('Updating works only in the installed Kasboek, not in a development run. Kasboek was left open.')
   if (o.args.length > 0) throw new Error('The update plan has start arguments, which the installed Kasboek does not use. Kasboek was left open.')
-  return { v: 1, pid: o.pid, exe: o.exe, args: o.args, msi: o.msi, sha256: o.sha256.toLowerCase(), log: o.log, result: o.result, toVersion: o.toVersion, theme: o.theme, texts: o.texts }
+  return { v: 1, pid: o.pid, exe: o.exe, args: o.args, msi: o.msi, sha256: o.sha256.toLowerCase(), log: o.log, result: o.result, toVersion: o.toVersion, theme: o.theme, texts: o.texts, codes: o.codes }
 }
 
-/** What Windows Installer's exit code means for the update. The last three are decided by the helper itself. */
-export type MsiOutcome = 'ok' | 'reboot' | 'cancelled' | 'busy' | 'blocked' | 'failed' | 'not_closed' | 'checksum'
+/** What Windows Installer's exit code means for the update. The last five are decided by the helper itself. */
+export type MsiOutcome = 'ok' | 'reboot' | 'cancelled' | 'busy' | 'blocked' | 'failed' | 'not_closed' | 'checksum' | 'timeout' | 'no_installer'
 
 export function msiOutcome(code: number): MsiOutcome {
   if (code === 0) return 'ok'
@@ -99,8 +101,14 @@ export function msiOutcome(code: number): MsiOutcome {
   return 'failed'
 }
 
-/** The message for an update that didn't go in (shown after Kasboek opens again). */
-export function msiOutcomeMessage(o: MsiOutcome, version: string): string {
+/** Why an update didn't go in, after the restart: an outcome of the helper, or one that Kasboek finds out itself. */
+export type UpdateFailureKind = Exclude<MsiOutcome, 'ok'> | 'no_result' | 'version_unchanged'
+
+/** The outcomes the helper's window shows a code for (it can't know the numbers itself, so the plan carries them). */
+export const WINDOW_OUTCOMES: readonly UpdateFailureKind[] = ['cancelled', 'busy', 'blocked', 'failed', 'not_closed', 'checksum', 'timeout', 'no_installer']
+
+/** The message for an update that didn't go in, in English (for the log; the person gets the text for the code). */
+export function msiOutcomeMessage(o: UpdateFailureKind | 'ok', version: string): string {
   const retry = 'Try again, or install it from the release page.'
   switch (o) {
     case 'cancelled':
@@ -115,18 +123,75 @@ export function msiOutcomeMessage(o: MsiOutcome, version: string): string {
       return `The update file for ${version} didn’t match its checksum, so it was not installed. ${retry}`
     case 'reboot':
       return `The update to ${version} needs Windows to restart before it is complete.`
+    case 'timeout':
+      return `Windows Installer took too long, so the update to ${version} was stopped. ${retry}`
+    case 'no_result':
+      return `The update to ${version} left no result, so it probably didn’t finish. ${retry}`
+    case 'version_unchanged':
+      return `The update to ${version} said it was installed, but the old version is still running. ${retry}`
     default:
       return `The update to ${version} didn’t install. ${retry}`
   }
 }
 
-const OUTCOMES: readonly string[] = ['ok', 'reboot', 'cancelled', 'busy', 'blocked', 'failed', 'not_closed', 'checksum']
+/** An update that didn't go in: the error code (the text is `errors.<code>`), its values, and the English message for the log. */
+export interface UpdateFailure {
+  code: string
+  vars: Record<string, string>
+  message: string
+}
 
-/** After a restart: null when the pending update went in (the version is the truth), else why it didn't. `result` is the helper's result.json, if any. */
-export function failedUpdateMessage(pendingVersion: string, current: string, result: unknown): string | null {
+/** The failure for `kind`. `exitCode` is Windows Installer's, or -1 when it didn't run. */
+export function updateFailure(kind: UpdateFailureKind, version: string, exitCode = -1): UpdateFailure {
+  const vars = { version, exitCode: exitCode < 0 ? '–' : String(exitCode) }
+  const message = msiOutcomeMessage(kind, version)
+  switch (kind) {
+    case 'cancelled':
+      return { code: 'update.msi_cancelled', vars, message }
+    case 'busy':
+      return { code: 'update.msi_busy', vars, message }
+    case 'blocked':
+      return { code: 'update.msi_blocked', vars, message }
+    case 'not_closed':
+      return { code: 'update.not_closed', vars, message }
+    case 'checksum':
+      return { code: 'update.install_checksum', vars, message }
+    case 'reboot':
+      return { code: 'update.reboot', vars, message }
+    case 'timeout':
+      return { code: 'update.msi_timeout', vars, message }
+    case 'no_result':
+      return { code: 'update.no_result', vars, message }
+    case 'version_unchanged':
+      return { code: 'update.version_unchanged', vars, message }
+    default:
+      return { code: 'update.msi_failed', vars, message }
+  }
+}
+
+const OUTCOMES: readonly string[] = ['ok', 'reboot', 'cancelled', 'busy', 'blocked', 'failed', 'not_closed', 'checksum', 'timeout', 'no_installer']
+
+/**
+ * After a restart: null when the pending update went in (the version is the truth), else why it didn't.
+ * `result` is the helper's result.json, if any: without a usable one it is `no_result`, and an
+ * install that says `ok` while the old version runs is `version_unchanged`.
+ */
+export function failedUpdateMessage(pendingVersion: string, current: string, result: unknown): UpdateFailure | null {
   if (!newer(pendingVersion, current)) return null
-  const outcome = (result as { outcome?: unknown } | null)?.outcome
-  return msiOutcomeMessage(typeof outcome === 'string' && OUTCOMES.includes(outcome) ? (outcome as MsiOutcome) : 'failed', pendingVersion)
+  const r = result && typeof result === 'object' ? (result as { outcome?: unknown; code?: unknown }) : null
+  const outcome = typeof r?.outcome === 'string' && OUTCOMES.includes(r.outcome) ? (r.outcome as MsiOutcome) : null
+  if (!outcome) return updateFailure('no_result', pendingVersion)
+  return updateFailure(outcome === 'ok' ? 'version_unchanged' : outcome, pendingVersion, typeof r?.code === 'number' ? r.code : -1)
+}
+
+/**
+ * A per-machine install (Program Files, or anywhere but the person's own folder) can't be updated by
+ * Kasboek: the installer needs administrator rights, which the silent update doesn't ask for. Paths
+ * are Windows paths; `localAppData` is %LOCALAPPDATA% and `programFiles` the Program Files folders.
+ */
+export function isPerMachineInstall(exe: string, localAppData: string | undefined, programFiles: (string | undefined)[]): boolean {
+  if (programFiles.some((dir) => dir && insideFolder(dir, exe, 'win32'))) return true
+  return !!localAppData && !insideFolder(localAppData, exe, 'win32')
 }
 
 /**
@@ -210,15 +275,15 @@ export function oneAtATime<T>(run: () => Promise<T>, stayLocked: (result: T) => 
  * helper), `installing` when Kasboek is about to close, and back to `ready` with the reason if
  * anything fails, so the button works again.
  */
-export function installStep(step: 'prepare' | 'close' | 'fail' | 'opened', message?: string): Partial<UpdateStatus> {
+export function installStep(step: 'prepare' | 'close' | 'fail' | 'opened', message?: string, failure?: Pick<UpdateFailure, 'code' | 'vars'>): Partial<UpdateStatus> {
   switch (step) {
     case 'prepare':
-      return { state: 'preparing', error: null }
+      return { state: 'preparing', error: null, errorCode: null, errorVars: null }
     case 'close':
       return { state: 'installing' }
     case 'opened':
       return { state: 'opened' }
     case 'fail':
-      return { state: 'ready', error: message ?? null }
+      return { state: 'ready', error: message ?? null, errorCode: failure?.code ?? null, errorVars: failure?.vars ?? null }
   }
 }

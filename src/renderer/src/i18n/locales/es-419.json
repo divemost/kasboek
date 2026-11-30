@@ -287,6 +287,22 @@
     "splits_sum": "Las partes deben sumar el monto del movimiento. Ajusta los montos.",
     "splits_zero": "Cada parte necesita un monto. Llena todas las partes o elimina la vacía.",
     "update_http": "No se pudo obtener la información de la actualización. Revisa tu conexión a internet e inténtalo más tarde.",
-    "update_none": "La última versión no incluye ningún archivo de actualización para esta computadora. Descarga la versión nueva desde la página de versiones."
+    "update_none": "La última versión no incluye ningún archivo de actualización para esta computadora. Descarga la versión nueva desde la página de versiones.",
+    "update_per_machine": "Esta app está instalada para todos los usuarios de esta computadora, así que no puede actualizarse sola. Descarga el instalador desde la página de versiones y ejecútalo.",
+    "update_msi_blocked": "Windows no permite que esta computadora instale la actualización a {{version}} (una directiva lo bloquea). Pregunta a quien administra esta computadora."
+  },
+  "native": {
+    "dialog": {
+      "saveLog": "Guardar el registro",
+      "saveReport": "Guardar el informe",
+      "exportData": "Exportar tus datos",
+      "importData": "Importar un archivo de exportación",
+      "backupFolder": "Elegir una carpeta de copia de seguridad",
+      "syncCreate": "Elegir una carpeta para sincronizar",
+      "syncJoin": "Elegir la carpeta de sincronización a la que unirte",
+      "syncHere": "Elegir la carpeta de sincronización de esta computadora",
+      "textFiles": "Texto",
+      "exportFiles": "Archivo de exportación"
+    }
   }
 }

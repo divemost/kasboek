@@ -123,6 +123,8 @@ export const contract = {
   /** Backs up, then installs (Windows, AppImage: Kasboek closes and opens again) or opens the file. */
   'update.install': { input: empty, output: out<UpdateStatus>() },
   'update.openPage': { input: empty, output: out<{ ok: true }>() },
+  /** Opens the folder with the update's logs in the file manager. Takes no path; the main process knows it. */
+  'update.openLogs': { input: empty, output: out<{ ok: boolean }>() },
 
   /* ----- Log and problem report (desktop only, not offered to the assistant; all work while locked) ----- */
   /** Opens the folder with the log files in the file manager. Takes no path; the main process knows it. */

@@ -4,7 +4,7 @@
  * The desktop app installs the log (main/applog.ts); without one (tests) the events are dropped.
  */
 export type LogLevel = 'info' | 'warn' | 'error'
-export type LogArea = 'ipc' | 'sync' | 'fx' | 'backup' | 'mcp' | 'tray' | 'startup' | 'import' | 'db' | 'auth' | 'alerts'
+export type LogArea = 'ipc' | 'sync' | 'fx' | 'backup' | 'mcp' | 'tray' | 'startup' | 'import' | 'db' | 'auth' | 'alerts' | 'update' | 'update'
 
 export interface LogEventInput {
   lvl: LogLevel

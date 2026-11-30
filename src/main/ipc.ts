@@ -17,6 +17,7 @@ import { lazy } from './lazy'
 import { splashStep } from './splash'
 import { milestoneLine, opWaitsForSession, stepForMilestone } from './startup-plan'
 import { paths } from './paths'
+import { nativeTexts } from './native-texts'
 import { getPrefs, updatePrefs } from './prefs'
 import { syncTray } from './tray'
 import { defaultCategoryNames } from './i18n-categories'
@@ -115,6 +116,9 @@ function appReady(): void {
   readyListener = null
 }
 
+/** The texts outside the page (dialog titles), in the person's language. */
+const nativeText = () => nativeTexts(getPrefs().language)
+
 function focusedWindow(): BrowserWindow | undefined {
   return BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
 }
@@ -174,7 +178,7 @@ const reportDay = (): string => new Date().toISOString().slice(0, 10)
 /** The PDF read in progress, so the page can stop it. */
 const pdfRead = createReadSlot()
 
-const kasboekFilter = [{ name: 'Kasboek export', extensions: [TRANSFER_EXTENSION] }]
+const kasboekFilter = (): Electron.FileFilter[] => [{ name: nativeText().dialog.exportFiles, extensions: [TRANSFER_EXTENSION] }]
 
 function notifyBackup(p: Promise<string | null>): void {
   p.then((file) => file && session.broadcast({ type: 'backup.completed', file })).catch((err: unknown) =>
@@ -210,6 +214,7 @@ const desktopOps: OpTable = {
       return { ok: true as const }
     }
   },
+  'update.openLogs': { mutates: false, assistant: false, handler: async () => ({ ok: await (await updates.get()).openUpdateLogs() }) },
   'app.ready': {
     mutates: false,
     assistant: false,
@@ -330,7 +335,7 @@ const desktopOps: OpTable = {
     mutates: false,
     assistant: false,
     handler: async () => {
-      const file = await saveDialog({ title: 'Save log', defaultPath: `log-${reportDay()}.txt`, filters: [{ name: 'Text', extensions: ['txt'] }] })
+      const file = await saveDialog({ title: nativeText().dialog.saveLog, defaultPath: `log-${reportDay()}.txt`, filters: [{ name: nativeText().dialog.textFiles, extensions: ['txt'] }] })
       if (file) await writeFile(file, buildLogText(await reportParts()))
       return { saved: file !== null }
     }
@@ -340,7 +345,7 @@ const desktopOps: OpTable = {
     mutates: false,
     assistant: false,
     handler: async (_c, { errorCode, what }) => {
-      const file = await saveDialog({ title: 'Save report', defaultPath: `problem-report-${reportDay()}.txt`, filters: [{ name: 'Text', extensions: ['txt'] }] })
+      const file = await saveDialog({ title: nativeText().dialog.saveReport, defaultPath: `problem-report-${reportDay()}.txt`, filters: [{ name: nativeText().dialog.textFiles, extensions: ['txt'] }] })
       if (file) await writeFile(file, buildReport({ ...(await reportParts()), code: errorCode, userText: what }))
       return { saved: file !== null }
     }
@@ -417,7 +422,7 @@ const desktopOps: OpTable = {
     handler: async () => {
       session.secrets()
       const win = focusedWindow()
-      const opts = { title: 'Export Kasboek', defaultPath: exportFileName(), filters: kasboekFilter }
+      const opts = { title: nativeText().dialog.exportData, defaultPath: exportFileName(), filters: kasboekFilter() }
       const res = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts)
       if (res.canceled || !res.filePath) return { file: null }
       return { file: await writeTransfer(res.filePath, 'export') }
@@ -429,7 +434,7 @@ const desktopOps: OpTable = {
     handler: async () => {
       // On the lock screen nobody may replace the data: only at first setup, once logged in, or when the account file can't be opened at all.
       if ((await session.status()).state === 'locked' && !session.accountUnreadable()) throw new AppError('auth.locked', 'Unlock Kasboek first.')
-      const file = await openDialog({ title: 'Import a Kasboek export', properties: ['openFile'], filters: kasboekFilter })
+      const file = await openDialog({ title: nativeText().dialog.importData, properties: ['openFile'], filters: kasboekFilter() })
       return file ? describeTransfer(file) : null
     }
   },
@@ -653,7 +658,7 @@ const desktopOps: OpTable = {
     mutates: true,
     assistant: false,
     handler: async ({ db }) => {
-      const folder = await openDialog({ title: 'Choose a backup folder', properties: ['openDirectory', 'createDirectory'] })
+      const folder = await openDialog({ title: nativeText().dialog.backupFolder, properties: ['openDirectory', 'createDirectory'] })
       if (folder) updateSettings(db, { autoBackupFolder: folder })
       return { folder }
     }

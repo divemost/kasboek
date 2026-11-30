@@ -295,7 +295,12 @@ export interface UpdateStatus {
   progress: number
   /** While downloading: nothing came in for a while (`stalled`), or the connection broke and it tries again (`retrying`). */
   downloadNote: 'stalled' | 'retrying' | null
+  /** English, for the log only. Screens show the text for `errorCode` (`errors.<code>`, with `errorVars`) and its number. */
   error: string | null
+  errorCode: string | null
+  errorVars: Record<string, string> | null
+  /** The folder with the logs of the update (opened by `update.openLogs`); null when there is none to look at. */
+  logDir: string | null
   lastCheckedAt: string | null
   /** False in development runs, where nothing is checked. */
   supported: boolean

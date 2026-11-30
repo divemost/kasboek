@@ -10,6 +10,7 @@ import { applyGraphicsChoice, startupLog, storedTheme } from './graphics'
 import { isBackgroundLaunch, mustShowOnSecondInstance } from '@shared/window-policy'
 import { closeSplash, showSplash, splashStep } from './splash'
 import { SPLASH_HEAD_START_MS } from './startup-plan'
+import { nativeTexts } from './native-texts'
 import { paths } from './paths'
 import { getPrefs } from './prefs'
 
@@ -19,7 +20,7 @@ const BACKGROUND = isBackgroundLaunch(process.argv)
 
 // 64-bit only (x64 or ARM64): larger address space for ASLR, and the only builds we ship and test.
 if (process.arch !== 'x64' && process.arch !== 'arm64') {
-  dialog.showErrorBox('Kasboek', 'Kasboek needs a 64-bit version of Windows, macOS or Linux.')
+  dialog.showErrorBox('Kasboek', nativeTexts(getPrefs().language).startup64)
   app.exit(1)
 }
 
@@ -60,6 +61,6 @@ if (firstCopy) {
     startupLog(`start failed: ${message}`)
     logEvent({ lvl: 'error', area: 'startup', op: 'start', err })
     closeSplash()
-    dialog.showErrorBox('Kasboek', `Kasboek could not start.\n\n${message}`)
+    dialog.showErrorBox('Kasboek', `${nativeTexts(getPrefs().language).startFailed}\n\n${message}`)
   })
 }
